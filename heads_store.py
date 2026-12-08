@@ -21,7 +21,8 @@ def get_head(d, name, seed, device, models_dir=MODELS, summary=SUMMARY):
     cfg = json.loads(Path(summary).read_text())["methods"][name]["config"]
     objective = "ce" if name.startswith("ce") else "supcon"
     args = SimpleNamespace(epochs=60, eval_every=5, per_class=16)
-    emb, val, epoch = train_head(d, objective, cfg, cfg["dim"], seed, ("clean", "aug"), args, device,
+    views = ("clean", "aug", "blur") if cfg.get("blur_views") else ("clean", "aug")
+    emb, val, epoch = train_head(d, objective, cfg, cfg["dim"], seed, views, args, device,
                                  degrade_p=cfg.get("degrade_p", 0.0))
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"state_dict": emb.head.state_dict(), "mu": emb.mu, "sd": emb.sd, "config": cfg, "seed": seed,
