@@ -1,0 +1,4 @@
+Test,Comparison,Δ (pp),95% CI,p,Outcome
+H5a,"Robust-256 vs. SupCon-256, training types",+5.51,"[+4.41, +6.64]",< 0.001,
+H5b,"Robust-256 vs. SupCon-256, clean (non-inferiority)",+0.53,"[-0.39, +1.41]",,passes
+E-held,"Robust-256 vs. SupCon-256, held-out types",+4.14,"[+3.14, +5.19]",< 0.001,exploratory

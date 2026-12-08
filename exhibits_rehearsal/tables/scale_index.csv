@@ -1,0 +1,14 @@
+Distractors,Embedding,Index,Recall@10,AP@1000 (%),Latency (ms/query),Memory (MB)
++10k,Frozen DINOv2,flat,1.000,37.26,1.14,16.9
++10k,Frozen DINOv2,"IVF, nprobe 16",0.991,37.03,0.08,17.6
++10k,Frozen DINOv2,"HNSW, efSearch 64",0.995,37.99,0.13,19.9
++10k,SupCon-256,flat,1.000,58.50,0.74,11.3
++10k,SupCon-256,"IVF, nprobe 16",0.989,57.82,0.05,11.8
++10k,SupCon-256,"HNSW, efSearch 64",1.000,58.53,0.10,14.2
+-,-,-
++50k,Frozen DINOv2,flat,1.000,32.10,6.23,78.3
++50k,Frozen DINOv2,"IVF, nprobe 16",0.981,32.41,0.20,80.1
++50k,Frozen DINOv2,"HNSW, efSearch 64",0.967,32.55,0.23,92.2
++50k,SupCon-256,flat,1.000,47.29,4.99,52.2
++50k,SupCon-256,"IVF, nprobe 16",0.983,46.94,0.13,53.6
++50k,SupCon-256,"HNSW, efSearch 64",0.999,47.71,0.15,66.1

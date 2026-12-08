@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Data partitions after both near-duplicate audits}
+\label{tab:data}
+\begin{tabular}{llrrl}
+\toprule
+Dataset & Partition & Classes & Images & Note \\
+\midrule
+HAR & fit (training) & 15 & 9,055 & head training \\
+HAR & reserved validation & 15 & 1,129 & model selection \\
+HAR & pilot query / gallery & 15 & 150 / 990 & development \\
+HAR & removed by W1 audit &  & 119 & near-duplicates of official images \\
+HAR & official query / gallery & 15 & 150 / 1,000 & scored once (Dec 19) \\
+\midrule
+BU101 & all images (leave-one-out) & 101 & 23,801 & 3 copies of HAR images dropped; classes: mapping pending \\
+Stanford-40 & all images (leave-one-out) & 40 & 9,530 & 2 copies of HAR images dropped; classes: mapping pending \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize External copies were confirmed by eye (pHash $\leq$ 8 or DINOv2 cosine $\geq$ 0.95). BU101 and Stanford-40 share 1,977 near-duplicate pairs with each other; each is scored separately, so this does not leak across query and gallery.
+\end{table}

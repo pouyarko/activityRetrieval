@@ -491,7 +491,7 @@ def main():
                         bl = Blender(h, f_fit[fm], d["fit_labels"][fm], fstar[n], v6[t])
                         for vn, sc in bl.variants("" if t == "supcon" else "_ce").items():
                             md.setdefault(vn, []).append(sc)
-            summary["protocols"]["D"]["folds"][f"fold{k}"] = {"unseen": [classes[c] for c in unseen]}
+            summary["protocols"]["D"]["folds"][f"fold{k}"] = {"unseen_classes": [classes[c] for c in unseen]}
             for sub, cls in (("unseen", unseen), ("seen", seen)):
                 qm, gm = np.isin(ql, cls), np.isin(gl, cls)
                 Qs = {kk: v[qm] for kk, v in Qc("clean").items()}
@@ -578,7 +578,8 @@ def main():
             X = {"dino": sdat["dino"], "clip": sdat["clip"]}
             res, sm = evaluate(mf, X, X, labels, labels, chunk=512)
             grp = sdat["group"]
-            entry = {"n": len(labels), "dropped_as_leakage": sdat["dropped"], "groups": {}}
+            entry = {"n": len(labels), "dropped_as_leakage": sdat["dropped"], "groups": {},
+                     "class_group": {r["class"]: str(g) for r, g in zip(sdat["rows"], grp)}}
             for g in ("novel", "overlapping", "ambiguous", "all"):
                 m = np.ones(len(labels), bool) if g == "all" else grp == g
                 if m.sum() == 0:

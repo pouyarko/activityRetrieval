@@ -1,0 +1,15 @@
+Method,Novel classes,Overlapping classes,All classes
+Stand-in (HAR validation),n = 368,n = 761,"n = 1,129"
+V0 frozen DINOv2,33.34,44.58,40.91
+V1 SupCon-256 head,68.44,78.96,75.53
+V2 blend α = 0.5,59.09,70.68,66.90
+V3 blend α*,43.87,55.61,51.78
+V4 rank fusion,57.15,67.99,64.46
+V5 hidden layer,54.36,65.76,62.04
+V6 adaptive blend,67.11,77.66,74.22
+V1 SupCon-256 head (CE),64.69,74.95,71.61
+V2 blend α = 0.5 (CE),57.51,68.43,64.87
+V3 blend α* (CE),43.33,54.64,50.95
+V4 rank fusion (CE),56.04,66.76,63.27
+V5 hidden layer (CE),53.00,61.60,58.79
+V6 adaptive blend (CE),63.40,73.67,70.33

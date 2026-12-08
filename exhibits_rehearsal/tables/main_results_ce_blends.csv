@@ -1,0 +1,6 @@
+Method,A mAP,B mAP
+V2 blend α = 0.5 (CE),67.08 ± 0.64,64.00 ± 0.36
+V3 blend α* (CE),53.14 ± 0.28,50.11 ± 0.13
+V4 rank fusion (CE),65.52 ± 0.44,62.53 ± 0.35
+V5 hidden layer (CE),60.02 ± 0.28,57.60 ± 0.07
+V6 adaptive blend (CE),72.42 ± 0.99,69.57 ± 0.38

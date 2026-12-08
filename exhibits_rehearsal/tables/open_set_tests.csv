@@ -1,0 +1,6 @@
+Test,Comparison,Δ (pp),95% CI,p,Outcome
+"H6 (Stand-in (HAR validation), exploratory)","V2 vs. V1 head, novel classes",-9.35,"[-10.29, -8.41]",< 0.001,fails
+"H7 (Stand-in (HAR validation), exploratory)","V2 vs. V0 frozen, all classes",+25.99,"[+25.17, +26.80]",< 0.001,passes
+exploratory (Stand-in (HAR validation)),"V6 vs. V1 head, novel classes",-1.33,"[-1.65, -1.01]",< 0.001,
+exploratory (Stand-in (HAR validation)),"V6 vs. V0 frozen, all classes",+33.31,"[+32.24, +34.36]",< 0.001,
+"H8 (HAR, protocol A)","V2 vs. V1 head, non-inferiority",-8.05,"[-9.21, -6.93]",,fails
