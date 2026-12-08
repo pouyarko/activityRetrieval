@@ -100,13 +100,82 @@ def download_one(session, row, img_dir, retries=4):
     return f"fail: {err}"
 
 
+class Folder:
+    def __init__(self, paths):
+        self.paths, self.pre = paths, None
+
+    def __len__(self):
+        return len(self.paths)
+
+    def __getitem__(self, i):
+        from PIL import ImageOps
+        from extract_features import build_transforms
+        if self.pre is None:
+            self.pre = build_transforms()[0]
+        with Image.open(self.paths[i]) as im:
+            return self.pre(ImageOps.exif_transpose(im).convert("RGB"))
+
+
+def embed(args):
+    """Frozen DINOv2 CLS features (raw, not normalized) of the selected distractors, in selection order."""
+    import torch
+    from extract_features import load_dino
+    rows = select(args.root)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = load_dino(args).to(device)
+    paths = [args.root / "images" / r["file_name"] for r in rows]
+    loader = torch.utils.data.DataLoader(Folder(paths), batch_size=args.batch_size, num_workers=args.workers)
+    out, start = [], time.time()
+    with torch.inference_mode():
+        for k, x in enumerate(loader):
+            out.append(model(x.to(device, non_blocking=True)).float().cpu().numpy())
+            if k % 50 == 0:
+                print(f"  {sum(map(len, out))}/{len(paths)} ({time.time() - start:.0f}s)", flush=True)
+    np.savez_compressed(args.root / "features_coco50k.npz", x=np.concatenate(out).astype(np.float32),
+                        image_id=np.array([int(r["image_id"]) for r in rows]), rank=np.array([int(r["rank"]) for r in rows]))
+    print(f"saved {args.root / 'features_coco50k.npz'} in {time.time() - start:.0f}s")
+
+
+def contamination_sheet(args):
+    """200 random distractors (fixed seed) as a contact sheet for the person-contamination check."""
+    from PIL import ImageDraw, ImageFont, ImageOps
+    rows = select(args.root)
+    pick = np.random.default_rng(SEED + 1).choice(len(rows), 200, replace=False)
+    font = ImageFont.load_default(size=12)
+    for page in range(4):
+        canvas = Image.new("RGB", (10 * 160, 5 * 150), "white")
+        draw = ImageDraw.Draw(canvas)
+        for n, i in enumerate(pick[page * 50:(page + 1) * 50]):
+            with Image.open(args.root / "images" / rows[i]["file_name"]) as im:
+                t = ImageOps.pad(im.convert("RGB"), (156, 130), color="#eee")
+            x, y = 160 * (n % 10), 150 * (n // 10)
+            canvas.paste(t, (x + 2, y + 2))
+            draw.text((x + 4, y + 133), f"{page * 50 + n:03d} id {rows[i]['image_id']}", fill="black", font=font)
+        canvas.save(args.root / f"contamination_sheet_{page + 1}.png")
+    with (args.root / "contamination_check.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["sheet_index", "image_id", "file_name", "shows_person"])
+        for n, i in enumerate(pick):
+            w.writerow([n, rows[i]["image_id"], rows[i]["file_name"], ""])
+    print(f"wrote 4 sheets and contamination_check.csv in {args.root}")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("root", type=Path)
     p.add_argument("--select-only", action="store_true")
+    p.add_argument("--embed", action="store_true", help="cache frozen DINOv2 features of the 50k distractors")
+    p.add_argument("--contamination-sheet", action="store_true")
     p.add_argument("--workers", type=int, default=16)
+    p.add_argument("--batch-size", type=int, default=128)
+    p.add_argument("--dino-source", type=Path)
+    p.add_argument("--dino-checkpoint", type=Path)
     args = p.parse_args()
     args.root.mkdir(parents=True, exist_ok=True)
+    if args.embed:
+        return embed(args)
+    if args.contamination_sheet:
+        return contamination_sheet(args)
     rows = select(args.root)
     print(f"selected {len(rows)} distractors", flush=True)
     if args.select_only:

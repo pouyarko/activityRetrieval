@@ -77,3 +77,25 @@ def rrf_scores(scores_a, scores_b, exclude_self=False, k=RRF_K):
 
 def cos(q, g):
     return l2n(q) @ l2n(g).T
+
+
+# ---- V6: novelty-adaptive blend
+def centroids(h_fit, labels):
+    """L2-normalized class centroids of L2-normalized head embeddings of the head's training images."""
+    h = l2n(h_fit)
+    return l2n(np.stack([h[labels == c].mean(0) for c in np.unique(labels)]))
+
+
+def familiarity(h, cents):
+    """Cosine similarity to the nearest training-class centroid (high = looks like a known activity)."""
+    return (l2n(h) @ cents.T).max(1)
+
+
+def adaptive_alpha(fam, threshold, alpha_hi, alpha_lo):
+    return np.where(fam >= threshold, alpha_hi, alpha_lo)
+
+
+def adaptive_scores(hq, fq, hg, fg, alpha_q, sigma_h, sigma_f):
+    """Per-query blended scores; equals <[a h(q)/s_h ; (1-a) f(q)/s_f], [h(x) ; f(x)]>, so one index suffices."""
+    a = np.asarray(alpha_q, dtype=np.float64)[:, None]
+    return a * cos(hq, hg) / sigma_h + (1 - a) * cos(fq, fg) / sigma_f
