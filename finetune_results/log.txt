@@ -1,0 +1,2 @@
+config: head {'lr': 0.0003, 'tau': 0.2, 'dim': 256}, backbone lr 1e-05, epochs 20, steps/epoch 37
+seed 0 epoch 2: loss 4.5520, val 0.7463 (75s)

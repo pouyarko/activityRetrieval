@@ -17,3 +17,6 @@ dinov2-source/
 
 # fold head checkpoints (regenerated deterministically by folds.py)
 *.pt
+
+# demo gallery cache (python demo.py build)
+demo_cache/

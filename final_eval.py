@@ -343,7 +343,27 @@ def main():
     qc = cached(f"{tag}_query_clip", lambda: enc.encode("clip", q_items, QUERY_CONDS))
     gc = cached(f"{tag}_gallery_clip", lambda: enc.encode("clip", g_items, ["clean"]))[:, 0]
     G = {"dino": gd, "clip": gc}
-    Qc = lambda c: {"dino": qd[:, QUERY_CONDS.index(c)], "clip": qc[:, QUERY_CONDS.index(c)]}  # noqa: E731
+    # W8: fine-tuned backbones (own features per seed; protocols A, B, C)
+    ft_paths = sorted(ROOT.glob("models/finetune_256_seed*.pt"))
+    ftq = {}
+    if len(ft_paths) == len(SEEDS):
+        import torch
+        from finetune import FineTuned
+
+        def encode_ft(fn, items, conds):
+            loader = torch.utils.data.DataLoader(Views(items, conds, IMNET), batch_size=16, num_workers=2)
+            return np.concatenate([fn(x.flatten(0, 1)).reshape(x.shape[0], x.shape[1], -1) for x in loader])
+        for s, pth in enumerate(ft_paths):
+            fn = FineTuned(pth, device)
+            key = sha(pth)[:10]
+            ftq[s] = cached(f"{tag}_query_ft_{key}", lambda: encode_ft(fn, q_items, QUERY_CONDS))
+            G[f"ft{s}"] = cached(f"{tag}_gallery_ft_{key}", lambda: encode_ft(fn, g_items, ["clean"]))[:, 0]
+            del fn
+        log(f"fine-tuned models: {[p.name for p in ft_paths]}")
+
+    def Qc(c):
+        i = QUERY_CONDS.index(c)
+        return {"dino": qd[:, i], "clip": qc[:, i], **{f"ft{s}": v[:, i] for s, v in ftq.items()}}
     if not args.final:  # rehearsal check: fresh extraction reproduces the cached pilot features
         fr = metrics(osr.cos(Qc("clean")["dino"], gd), ql, gl)["AP"].mean()
         log(f"rehearsal check: frozen DINOv2 clean mAP {100 * fr:.2f}% (pilot 42.71%)")
@@ -371,6 +391,8 @@ def main():
     methods = {"frozen": [simple(lambda x: x)], "clip_vitb16": [simple(lambda x: x, "clip")]}
     methods.update({n: [simple(b["embed"])] for n, b in base.items() if n != "frozen"})
     methods.update({n: [simple(h) for h in hs_] for n, hs_ in heads.items()})
+    if ftq:
+        methods["finetune_256"] = [simple(lambda x: x, f"ft{s}") for s in ftq]
     for t, tagv in (("supcon", ""), ("ce", "_ce")):
         for b in blenders[t]:
             for n, sc in b.variants(tagv).items():
@@ -398,6 +420,8 @@ def main():
         tests = {"family_A_holm": famA, "H4_supcon128_over_512": st.ratio(ap["supcon_128"], ap["supcon_512"]),
                  "H8_V2_vs_V1_noninferiority": h8,
                  "exploratory": {f"{n}_vs_frozen": st.paired(ap[n], ap["frozen"]) for n in ap if n != "frozen"}}
+        if "finetune_256" in ap:
+            tests["exploratory"]["finetune256_vs_supcon256"] = st.paired(ap["finetune_256"], ap["supcon_256"])
         tests["H4_supcon128_over_512"]["passes"] = tests["H4_supcon128_over_512"]["ci95"][0] >= 0.95
         summary["protocols"]["A"]["tests"] = tests
         summary["protocols"]["A"]["per_activity_AP"] = {n: {c: float(a[ql == i].mean()) for i, c in enumerate(classes)} for n, a in ap.items()}
@@ -421,7 +445,8 @@ def main():
     # ---------------------------------------------------------------- protocol C (degraded queries)
     if "C" not in args.skip:
         cm = {k: methods[k] for k in ("frozen", "clip_vitb16", "linear_probe", "lda", "ce_256", "supcon_256",
-                                      "supcon_blur_256", "robust_256", "V2_blend05", "V6_adaptive")}
+                                      "supcon_blur_256", "robust_256", "V2_blend05", "V6_adaptive", "finetune_256")
+              if k in methods}
         groups = {"train": [c for c in QUERY_CONDS if c.rsplit("_s", 1)[0] in degrade.TRAIN_TYPES],
                   "held_out": [c for c in QUERY_CONDS if c.rsplit("_s", 1)[0] in degrade.HELD_OUT_TYPES]}
         per_cond = {}
