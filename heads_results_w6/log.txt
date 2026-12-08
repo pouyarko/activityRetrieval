@@ -1,0 +1,214 @@
+fit (9055, 5, 384), val (1129, 384), gallery (990, 384), queries (150, 384), suite fit (9055, 9, 384), suite queries (150, 19, 384)
+suite: {"gaussian_blur": {"params": [2.5, 4.0, 6.0], "role": "train"}, "jpeg": {"params": [12, 6, 3], "role": "train"}, "low_light": {"params": [3.5, 6.0, 10.0], "role": "train"}, "motion_blur": {"params": [9, 15, 21], "role": "held_out"}, "gaussian_noise": {"params": [0.1, 0.2, 0.3], "role": "held_out"}, "low_resolution": {"params": [64, 48, 32], "role": "held_out"}}
+baselines
+  pca_white n=64: val 0.2987
+  pca_white n=128: val 0.2363
+  pca_white n=256: val 0.1949
+  pca_white n=384: val 0.0873
+  lda: val 0.6878
+  linear_probe C=0.01: val 0.7652
+  linear_probe C=0.1: val 0.7436
+  linear_probe C=1.0: val 0.7087
+heads on cuda
+  tune supcon {'lr': 0.001, 'tau': 0.05}: val 0.7316 (epoch 15)
+  tune supcon {'lr': 0.001, 'tau': 0.1}: val 0.7425 (epoch 20)
+  tune supcon {'lr': 0.001, 'tau': 0.2}: val 0.7536 (epoch 50)
+  tune supcon {'lr': 0.0003, 'tau': 0.05}: val 0.7363 (epoch 20)
+  tune supcon {'lr': 0.0003, 'tau': 0.1}: val 0.7435 (epoch 20)
+  tune supcon {'lr': 0.0003, 'tau': 0.2}: val 0.7541 (epoch 20)
+  chosen supcon: {'lr': 0.0003, 'tau': 0.2}
+  tune ce {'lr': 0.003, 'ls': 0.0}: val 0.6371 (epoch 50)
+  tune ce {'lr': 0.003, 'ls': 0.1}: val 0.7143 (epoch 60)
+  tune ce {'lr': 0.001, 'ls': 0.0}: val 0.6295 (epoch 5)
+  tune ce {'lr': 0.001, 'ls': 0.1}: val 0.7058 (epoch 60)
+  tune ce {'lr': 0.0003, 'ls': 0.0}: val 0.6345 (epoch 5)
+  tune ce {'lr': 0.0003, 'ls': 0.1}: val 0.6756 (epoch 50)
+  chosen ce: {'lr': 0.003, 'ls': 0.1}
+  supcon_128: val 0.7491, 0.7520, 0.7572
+  supcon_256: val 0.7541, 0.7548, 0.7570
+  supcon_512: val 0.7566, 0.7552, 0.7568
+  ce_128: val 0.7179, 0.7136, 0.7138
+  ce_256: val 0.7143, 0.7197, 0.7143
+  ce_512: val 0.7157, 0.7005, 0.7151
+  supcon_blur_256: val 0.7551, 0.7496, 0.7536
+  robust_256: val 0.7576, 0.7540, 0.7582
+training done in 638s
+          frozen: val 0.4091 | clean mAP 42.71 (sd 0.00) P@5 66.53 | blur mAP 31.43 | suite train 35.63 held-out 35.26
+       pca_white: val 0.2987 | clean mAP 30.84 (sd 0.00) P@5 60.40 | blur mAP 20.72 | suite train 23.84 held-out 23.77
+             lda: val 0.6878 | clean mAP 69.76 (sd 0.00) P@5 78.13 | blur mAP 53.14 | suite train 58.36 held-out 56.97
+    linear_probe: val 0.7652 | clean mAP 77.81 (sd 0.00) P@5 79.87 | blur mAP 57.87 | suite train 66.69 held-out 65.36
+      supcon_128: val 0.7528 | clean mAP 77.22 (sd 0.54) P@5 82.80 | blur mAP 54.82 | suite train 64.62 held-out 63.29
+      supcon_256: val 0.7553 | clean mAP 76.94 (sd 0.45) P@5 82.84 | blur mAP 55.19 | suite train 64.45 held-out 63.32
+      supcon_512: val 0.7562 | clean mAP 76.74 (sd 0.24) P@5 82.71 | blur mAP 53.81 | suite train 64.21 held-out 63.12
+          ce_128: val 0.7151 | clean mAP 73.96 (sd 1.08) P@5 83.47 | blur mAP 49.60 | suite train 59.02 held-out 57.60
+          ce_256: val 0.7161 | clean mAP 73.19 (sd 0.91) P@5 82.58 | blur mAP 48.88 | suite train 58.73 held-out 57.47
+          ce_512: val 0.7104 | clean mAP 73.83 (sd 0.46) P@5 84.13 | blur mAP 48.25 | suite train 58.70 held-out 57.06
+ supcon_blur_256: val 0.7528 | clean mAP 77.83 (sd 0.82) P@5 83.56 | blur mAP 67.54 | suite train 67.93 held-out 66.83
+      robust_256: val 0.7566 | clean mAP 77.47 (sd 0.55) P@5 83.96 | blur mAP 66.75 | suite train 69.96 held-out 67.45
+{
+ "confirmatory_holm": {
+  "H1_supcon256_vs_frozen_clean": {
+   "delta_pp": 34.22515360560976,
+   "ci95_pp": [
+    31.486085514908197,
+    36.924284447157284
+   ],
+   "ci90_lower_pp": 31.918608762588583,
+   "p": 9.999000099990002e-05,
+   "p_holm": 0.00029997000299970003
+  },
+  "H2_supcon256_vs_ce256_clean": {
+   "delta_pp": 3.7470603129763824,
+   "ci95_pp": [
+    2.4142216489632453,
+    5.132293732598497
+   ],
+   "ci90_lower_pp": 2.620773164156126,
+   "p": 9.999000099990002e-05,
+   "p_holm": 0.00029997000299970003
+  },
+  "H3_supcon256_vs_linear_probe_clean": {
+   "delta_pp": -0.8731737919787526,
+   "ci95_pp": [
+    -2.5192996523656195,
+    0.825732565071592
+   ],
+   "ci90_lower_pp": -2.2678690758541498,
+   "p": 0.3167683231676832,
+   "p_holm": 0.3167683231676832
+  }
+ },
+ "exploratory": {
+  "ce256_vs_frozen_clean": {
+   "delta_pp": 30.478093292633385,
+   "ci95_pp": [
+    27.93582698255317,
+    32.979662793915494
+   ],
+   "ci90_lower_pp": 28.37171802788503,
+   "p": 9.999000099990002e-05
+  },
+  "supcon256_vs_frozen_blur": {
+   "delta_pp": 23.76264660511196,
+   "ci95_pp": [
+    20.446941457033738,
+    27.077133241053446
+   ],
+   "ci90_lower_pp": 21.011907451863344,
+   "p": 9.999000099990002e-05
+  },
+  "supconblur256_vs_supcon256_blur": {
+   "delta_pp": 12.350446007182768,
+   "ci95_pp": [
+    9.691392829155332,
+    15.169955830634477
+   ],
+   "ci90_lower_pp": 10.089118832667463,
+   "p": 9.999000099990002e-05
+  },
+  "supconblur256_vs_supcon256_clean": {
+   "delta_pp": 0.8945258875016823,
+   "ci95_pp": [
+    0.06820705429257784,
+    1.7533074357297098
+   ],
+   "ci90_lower_pp": 0.17847141687550666,
+   "p": 0.056394360563943605
+  },
+  "supcon128_over_supcon512_clean_ratio": {
+   "ratio": 1.0062431509553043,
+   "ci95": [
+    0.9971394749830672,
+    1.0150800515299736
+   ]
+  }
+ },
+ "robustness": {
+  "H5a_robust256_vs_supcon256_suite_train": {
+   "delta_pp": 5.506029048626014,
+   "ci95_pp": [
+    4.412348673429502,
+    6.644647822067923
+   ],
+   "ci90_lower_pp": 4.587625027607632,
+   "p": 9.999000099990002e-05
+  },
+  "H5b_robust256_vs_supcon256_clean_noninferiority": {
+   "delta_pp": 0.5282572468989758,
+   "ci95_pp": [
+    -0.39004799240790267,
+    1.4138099937743056
+   ],
+   "ci90_lower_pp": -0.2504467696793667,
+   "p": 0.26547345265473454,
+   "noninferior_margin_pp": -1.0,
+   "passes": true
+  },
+  "E_held_robust256_vs_supcon256_suite_held_out": {
+   "delta_pp": 4.136321155883165,
+   "ci95_pp": [
+    3.1375423777061733,
+    5.185502666713331
+   ],
+   "ci90_lower_pp": 3.316697525103391,
+   "p": 9.999000099990002e-05
+  },
+  "supcon256_vs_frozen_suite_train": {
+   "delta_pp": 28.82194910389947,
+   "ci95_pp": [
+    26.561491489277138,
+    31.03665145228974
+   ],
+   "ci90_lower_pp": 26.938224408470603,
+   "p": 9.999000099990002e-05
+  },
+  "supcon256_vs_frozen_suite_held_out": {
+   "delta_pp": 28.054407927602803,
+   "ci95_pp": [
+    25.81068993948691,
+    30.29155281530308
+   ],
+   "ci90_lower_pp": 26.144916515544892,
+   "p": 9.999000099990002e-05
+  },
+  "robust256_vs_supconblur256_suite_held_out": {
+   "delta_pp": 0.6200138428099621,
+   "ci95_pp": [
+    -0.26873634413615793,
+    1.51740610127765
+   ],
+   "ci90_lower_pp": -0.12984455990080424,
+   "p": 0.23647635236476353
+  }
+ },
+ "exploratory_baselines": {
+  "pca_white_vs_frozen_clean": {
+   "delta_pp": -11.871609466338604,
+   "ci95_pp": [
+    -12.994352785493952,
+    -10.721988270594924
+   ],
+   "ci90_lower_pp": -12.813132552017127,
+   "p": 9.999000099990002e-05
+  },
+  "lda_vs_frozen_clean": {
+   "delta_pp": 27.044942010819156,
+   "ci95_pp": [
+    24.715636829077454,
+    29.355419459979583
+   ],
+   "ci90_lower_pp": 25.070305355776007,
+   "p": 9.999000099990002e-05
+  },
+  "linear_probe_vs_frozen_clean": {
+   "delta_pp": 35.09832739758851,
+   "ci95_pp": [
+    32.028358447116375,
+    38.034306904150625
+   ],
+   "ci90_lower_pp": 32.54695770435724,
+   "p": 9.999000099990002e-05
+  }
+ }
+}
+wrote heads_results_w6/summary_heads.json, heads_metrics.csv, table_rows.tex, log.txt
