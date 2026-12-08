@@ -1,0 +1,15 @@
+{
+  "thresholds": {
+    "phash_hamming_max": 8,
+    "dinov2_cosine_min": 0.95
+  },
+  "flagged_pairs": {
+    "bu101_vs_har": 18,
+    "bu101_vs_stanford40": 1977,
+    "stanford40_vs_har": 7
+  },
+  "unique_external_images_flagged_vs_har": {
+    "bu101": 18,
+    "stanford40": 7
+  }
+}

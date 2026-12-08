@@ -291,7 +291,7 @@ def main():
                 raise SystemExit(f"missing {EXT_DIR / f}: finish the class mapping (external_prep.py merge)")
         review = EXT_DIR / "near_dup_external" / "review.csv"
         if not review.exists() or any(r["confirmed"].strip().lower() not in ("y", "n")
-                                      for r in csv.DictReader(review.open(newline=""))):
+                                      for r in csv.DictReader(review.open(newline="")) if r["kind"].endswith("_vs_har")):
             raise SystemExit("external near-duplicate review missing or incomplete")
     (out / "per_query").mkdir(parents=True, exist_ok=True)
     t0 = time.time()

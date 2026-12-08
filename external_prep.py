@@ -311,6 +311,46 @@ def screen(args):
     print(json.dumps(summary, indent=2))
 
 
+def sheets(args):
+    """Side-by-side contact sheets of the flagged external pairs, for the by-eye review."""
+    from PIL import ImageDraw, ImageFont, ImageOps
+    srcs = {}
+    for ds in DATASETS:
+        rows = read_csv(args.out / f"manifest_{ds}.csv")
+        srcs[ds] = {r["path"]: r["source"] for r in rows}
+    har_zip = zipfile.ZipFile(args.dataset_zip)
+    zips = {}
+
+    def load(dataset, path):
+        if dataset.startswith("har"):
+            data = har_zip.read(path)
+        else:
+            src = srcs[dataset][path]
+            data = zips.setdefault(src, zipfile.ZipFile(src)).read(path) if src.lower().endswith(".zip") else (Path(src) / path).read_bytes()
+        with Image.open(io.BytesIO(data)) as im:
+            return ImageOps.pad(ImageOps.exif_transpose(im).convert("RGB"), (240, 190), color="#eceff3")
+
+    rows = read_csv(args.out / "near_dup_external" / "review.csv")
+    out = args.out / "near_dup_external" / "sheets"
+    out.mkdir(parents=True, exist_ok=True)
+    font = ImageFont.load_default(size=14)
+    for kind in sorted({r["kind"] for r in rows if r["kind"].endswith("_vs_har")}):  # BU101-vs-Stanford overlap is expected
+        sub = [r for r in rows if r["kind"] == kind]
+        for page in range(0, len(sub), 10):
+            part = sub[page:page + 10]
+            canvas = Image.new("RGB", (900, 210 * len(part) + 10), "white")
+            draw = ImageDraw.Draw(canvas)
+            for k, r in enumerate(part):
+                y = 10 + 210 * k
+                canvas.paste(load(r["a_dataset"], r["a_path"]), (10, y))
+                canvas.paste(load(r["b_dataset"], r["b_path"]), (260, y))
+                draw.multiline_text((520, y + 5), f"#{r['pair_id']}\n{r['a_dataset']}: {r['a_class']}\n{Path(r['a_path']).name}\n"
+                                    f"{r['b_dataset']}: {r['b_class']}\n{Path(r['b_path']).name}\n"
+                                    f"pHash {r['hamming']}  cos {float(r['cosine']):.3f}", fill="black", font=font, spacing=6)
+            canvas.save(out / f"{kind}_{page // 10 + 1:03d}.png")
+    print(f"wrote sheets to {out}")
+
+
 def sanity(args):
     import json
     import numpy as np
@@ -349,6 +389,9 @@ def main():
     m.add_argument("--stanford", type=Path)
     for name in ("templates", "merge"):
         sub.add_parser(name).add_argument("out", type=Path)
+    sh = sub.add_parser("sheets")
+    sh.add_argument("out", type=Path)
+    sh.add_argument("dataset_zip", type=Path)
     for name in ("features", "screen", "sanity"):
         q = sub.add_parser(name)
         q.add_argument("out", type=Path)
@@ -363,7 +406,7 @@ def main():
             q.add_argument("--workers", type=int, default=3)
     args = p.parse_args()
     {"fetch-bu101": fetch_bu101, "manifest": manifest, "templates": templates, "merge": merge,
-     "features": features, "screen": screen, "sanity": sanity}[args.cmd](args)
+     "features": features, "screen": screen, "sanity": sanity, "sheets": sheets}[args.cmd](args)
 
 
 if __name__ == "__main__":
