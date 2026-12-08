@@ -1,2 +1,36 @@
 config: head {'lr': 0.0003, 'tau': 0.2, 'dim': 256}, backbone lr 1e-05, epochs 20, steps/epoch 37
 seed 0 epoch 2: loss 4.5520, val 0.7463 (75s)
+seed 0 epoch 4: loss 4.1496, val 0.7918 (156s)
+seed 0 epoch 6: loss 4.2075, val 0.8062 (231s)
+seed 0 epoch 8: loss 4.0724, val 0.8143 (305s)
+seed 0 epoch 10: loss 3.9850, val 0.8163 (379s)
+seed 0 epoch 12: loss 3.9506, val 0.8127 (452s)
+seed 0 epoch 14: loss 3.8997, val 0.8130 (526s)
+seed 0 epoch 16: loss 3.8344, val 0.8189 (599s)
+seed 0 epoch 18: loss 3.7657, val 0.8157 (673s)
+seed 0 epoch 20: loss 3.6980, val 0.8152 (745s)
+seed 0: best val 0.8189 at epoch 16; saved models\finetune_256_seed0.pt
+seed 1 epoch 2: loss 4.5418, val 0.7493 (73s)
+seed 1 epoch 4: loss 4.3142, val 0.7837 (146s)
+seed 1 epoch 6: loss 4.1734, val 0.8033 (219s)
+seed 1 epoch 8: loss 4.0878, val 0.8095 (292s)
+seed 1 epoch 10: loss 3.8964, val 0.8137 (364s)
+seed 1 epoch 12: loss 3.8946, val 0.8131 (437s)
+seed 1 epoch 14: loss 3.8660, val 0.8183 (511s)
+seed 1 epoch 16: loss 3.8130, val 0.8126 (584s)
+seed 1 epoch 18: loss 3.7470, val 0.8173 (658s)
+seed 1 epoch 20: loss 3.7315, val 0.8208 (730s)
+seed 1: best val 0.8208 at epoch 20; saved models\finetune_256_seed1.pt
+seed 2 epoch 2: loss 4.4934, val 0.7510 (73s)
+seed 2 epoch 4: loss 4.1498, val 0.7886 (146s)
+seed 2 epoch 6: loss 4.0611, val 0.8040 (219s)
+seed 2 epoch 8: loss 4.0539, val 0.8190 (292s)
+seed 2 epoch 10: loss 4.0255, val 0.8209 (365s)
+seed 2 epoch 12: loss 3.9163, val 0.8196 (438s)
+seed 2 epoch 14: loss 3.8320, val 0.8162 (511s)
+seed 2 epoch 16: loss 3.7829, val 0.8210 (584s)
+seed 2 epoch 18: loss 3.8168, val 0.8200 (656s)
+seed 2 epoch 20: loss 3.6999, val 0.8263 (729s)
+seed 2: best val 0.8263 at epoch 20; saved models\finetune_256_seed2.pt
+finetune_256 clean: mAP 83.72 | vs SupCon-256 head +6.79 [4.56, 9.16]
+finetune_256 blur_radius_3: mAP 62.08 | vs SupCon-256 head +6.88 [4.69, 9.17]

@@ -1,4 +1,5 @@
-REHEARSAL run, commit cdd2a970c627d0ffcfe3882ec12e70e51ec4b46c (dirty), 2026-12-08T17:02:48, device cuda
+REHEARSAL run, commit 7bfcc68b23a531ab6184277c44bee1d3cd09de31 (dirty), 2026-12-08T19:16:12, device cuda
+fine-tuned models: ['finetune_256_seed0.pt', 'finetune_256_seed1.pt', 'finetune_256_seed2.pt']
 rehearsal check: frozen DINOv2 clean mAP 42.71% (pilot 42.71%)
   pca_white n=64: val 0.2987
   pca_white n=128: val 0.2363
@@ -8,16 +9,9 @@ rehearsal check: frozen DINOv2 clean mAP 42.71% (pilot 42.71%)
   linear_probe C=0.01: val 0.7652
   linear_probe C=0.1: val 0.7436
   linear_probe C=1.0: val 0.7087
-[A] frozen 42.71 | clip_vitb16 39.37 | pca_white 30.84 | lda 69.76 | linear_probe 77.81 | ce_128 73.96 | ce_256 73.19 | ce_512 73.83 | supcon_128 77.22 | supcon_256 76.94 | supcon_512 76.74 | supcon_blur_256 77.83 | robust_256 77.47 | V2_blend05 68.89 | V3_blendstar 53.93 | V4_rrf 66.44 | V5_hidden 63.75 | V6_adaptive 75.49 | V2_blend05_ce 67.08 | V3_blendstar_ce 53.14 | V4_rrf_ce 65.52 | V5_hidden_ce 60.02 | V6_adaptive_ce 72.42
+[A] frozen 42.71 | clip_vitb16 39.37 | pca_white 30.84 | lda 69.76 | linear_probe 77.81 | ce_128 73.96 | ce_256 73.19 | ce_512 73.83 | supcon_128 77.22 | supcon_256 76.94 | supcon_512 76.74 | supcon_blur_256 77.83 | robust_256 77.47 | finetune_256 83.72 | V2_blend05 68.89 | V3_blendstar 53.93 | V4_rrf 66.44 | V5_hidden 63.75 | V6_adaptive 75.49 | V2_blend05_ce 67.08 | V3_blendstar_ce 53.14 | V4_rrf_ce 65.52 | V5_hidden_ce 60.02 | V6_adaptive_ce 72.42
 [A] tests: {"H1_supcon256_vs_frozen": {"delta_pp": 34.23, "p_holm": 0.00029997000299970003}, "H2_supcon256_vs_ce256": {"delta_pp": 3.75, "p_holm": 0.00029997000299970003}, "H3_supcon256_vs_linear_probe": {"delta_pp": -0.87, "p_holm": 0.3167683231676832}}
-[B] frozen 40.35 | clip_vitb16 36.43 | pca_white 29.49 | lda 68.05 | linear_probe 76.73 | ce_128 71.57 | ce_256 70.99 | ce_512 71.55 | supcon_128 75.75 | supcon_256 75.65 | supcon_512 75.65 | supcon_blur_256 75.34 | robust_256 75.37 | V2_blend05 66.51 | V3_blendstar 51.03 | V4_rrf 64.12 | V5_hidden 61.07 | V6_adaptive 74.13 | V2_blend05_ce 64.00 | V3_blendstar_ce 50.11 | V4_rrf_ce 62.53 | V5_hidden_ce 57.60 | V6_adaptive_ce 69.57
-[C] train-type avg: frozen 35.63 | clip_vitb16 22.82 | linear_probe 66.69 | lda 58.36 | ce_256 58.73 | supcon_256 64.45 | supcon_blur_256 67.93 | robust_256 69.96 | V2_blend05 58.54 | V6_adaptive 63.80
-[C] held-out avg:   frozen 35.26 | clip_vitb16 25.54 | linear_probe 65.36 | lda 56.97 | ce_256 57.47 | supcon_256 63.32 | supcon_blur_256 66.83 | robust_256 67.45 | V2_blend05 57.66 | V6_adaptive 62.73
-[D] fold 0 unseen: frozen 71.46 | clip_vitb16 71.27 | pca_white 62.16 | lda 53.93 | linear_probe 49.05 | ce_256 49.60 | V2_blend05_ce 69.63 | V3_blendstar_ce 72.15 | V4_rrf_ce 66.77 | V5_hidden_ce 68.95 | V6_adaptive_ce 66.57 | supcon_256 43.97 | V2_blend05 67.67 | V3_blendstar 72.13 | V4_rrf 64.21 | V5_hidden 68.74 | V6_adaptive 64.73 | robust_256 47.02
-[D] fold 1 unseen: frozen 54.31 | clip_vitb16 49.29 | pca_white 47.93 | lda 38.56 | linear_probe 31.90 | ce_256 35.36 | V2_blend05_ce 50.99 | V3_blendstar_ce 54.41 | V4_rrf_ce 49.27 | V5_hidden_ce 53.58 | V6_adaptive_ce 48.21 | supcon_256 31.25 | V2_blend05 48.34 | V3_blendstar 54.25 | V4_rrf 47.54 | V5_hidden 50.34 | V6_adaptive 50.51 | robust_256 35.35
-[D] fold 2 unseen: frozen 69.07 | clip_vitb16 65.00 | pca_white 57.18 | lda 59.86 | linear_probe 53.74 | ce_256 51.67 | V2_blend05_ce 68.13 | V3_blendstar_ce 70.43 | V4_rrf_ce 66.47 | V5_hidden_ce 67.41 | V6_adaptive_ce 64.92 | supcon_256 53.66 | V2_blend05 68.59 | V3_blendstar 70.74 | V4_rrf 67.09 | V5_hidden 67.15 | V6_adaptive 62.65 | robust_256 52.78
-[E] +10000: frozen 37.56 | supcon_256 58.27 | V2_blend05 60.58 | V6_adaptive 63.64
-[E] +50000: frozen 32.49 | supcon_256 46.98 | V2_blend05 53.00 | V6_adaptive 55.05
-[F] standin_har_val all: V0_frozen 40.91 | V1_head 75.53 | V1_head_ce 71.61 | V2_blend05 66.90 | V3_blendstar 51.78 | V4_rrf 64.46 | V5_hidden 62.04 | V6_adaptive 74.22 | V2_blend05_ce 64.87 | V3_blendstar_ce 50.95 | V4_rrf_ce 63.27 | V5_hidden_ce 58.79 | V6_adaptive_ce 70.33
-[F] standin_har_val novel: V0_frozen 33.34 | V1_head 68.44 | V1_head_ce 64.69 | V2_blend05 59.09 | V3_blendstar 43.87 | V4_rrf 57.15 | V5_hidden 54.36 | V6_adaptive 67.11 | V2_blend05_ce 57.51 | V3_blendstar_ce 43.33 | V4_rrf_ce 56.04 | V5_hidden_ce 53.00 | V6_adaptive_ce 63.40
-done in 2137s; wrote C:\Users\pouya\OneDrive\Desktop\bil\sem 2\irs\project\final_rehearsal
+[B] frozen 40.35 | clip_vitb16 36.43 | pca_white 29.49 | lda 68.05 | linear_probe 76.73 | ce_128 71.57 | ce_256 70.99 | ce_512 71.55 | supcon_128 75.75 | supcon_256 75.65 | supcon_512 75.65 | supcon_blur_256 75.34 | robust_256 75.37 | finetune_256 81.89 | V2_blend05 66.51 | V3_blendstar 51.03 | V4_rrf 64.12 | V5_hidden 61.07 | V6_adaptive 74.13 | V2_blend05_ce 64.00 | V3_blendstar_ce 50.11 | V4_rrf_ce 62.53 | V5_hidden_ce 57.60 | V6_adaptive_ce 69.57
+[C] train-type avg: frozen 35.63 | clip_vitb16 22.82 | linear_probe 66.69 | lda 58.36 | ce_256 58.73 | supcon_256 64.45 | supcon_blur_256 67.93 | robust_256 69.96 | V2_blend05 58.54 | V6_adaptive 63.80 | finetune_256 71.29
+[C] held-out avg:   frozen 35.26 | clip_vitb16 25.54 | linear_probe 65.36 | lda 56.97 | ce_256 57.47 | supcon_256 63.32 | supcon_blur_256 66.83 | robust_256 67.45 | V2_blend05 57.66 | V6_adaptive 62.73 | finetune_256 69.38
+done in 380s; wrote C:\Users\pouya\OneDrive\Desktop\bil\sem 2\irs\project\final_rehearsal
