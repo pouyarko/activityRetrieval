@@ -3,7 +3,7 @@
 __pycache__/
 *.pyc
 
-# data and weights (download separately; see REPRODUCE.md)
+# data and weights (download separately; see README.md)
 dataset.zip
 *.pth
 dinov2-source/
