@@ -62,12 +62,27 @@ def loo_map(x, labels):
 
 
 # ----------------------------------------------------------------------------- data
-def load(path):
+def load(path, suite_path=None):
     z = np.load(path, allow_pickle=False)
     d = {k: z[k] for k in z.files}
     d["fit_view_names"] = [str(v) for v in d["fit_view_names"]]
     d["classes"] = [str(c) for c in d["classes"]]
+    if suite_path:
+        s = np.load(suite_path, allow_pickle=False)
+        if not (np.array_equal(s["q_paths"], d["q_paths"]) and len(s["fit_deg"]) == len(d["fit_labels"])):
+            raise SystemExit(f"{suite_path} does not match {path} (different manifest?)")
+        d["fit_deg"], d["fit_deg_names"] = s["fit_deg"], [str(v) for v in s["fit_deg_names"]]
+        d["q_suite"], d["q_suite_names"] = s["q_suite"], [str(v) for v in s["q_suite_names"]]
+        d["suite_meta"] = json.loads(str(s["meta"]))
     return d
+
+
+def suite_groups(d):
+    """Suite condition names (excluding the pilot blur, which is the BLUR condition) by role."""
+    import degrade
+    names = [n for n in d.get("q_suite_names", []) if n != "pilot_blur3"]
+    return {"train": [n for n in names if n.rsplit("_s", 1)[0] in degrade.TRAIN_TYPES],
+            "held_out": [n for n in names if n.rsplit("_s", 1)[0] in degrade.HELD_OUT_TYPES]}
 
 
 def synthetic(seed=0):
@@ -87,7 +102,15 @@ def synthetic(seed=0):
     gal, gy = draw(66, 1.0)
     q, qy = draw(10, 1.0)
     classes = [f"class_{i:02d}" for i in range(C)]
+    import degrade
+    q_names = [degrade.condition_name(k, s) for k, s in degrade.CONDITIONS] + ["pilot_blur3"]
+    noise = [0.5 + 0.2 * s for _, s in degrade.CONDITIONS] + [0.9]
+    q_suite = np.stack([q + rng.normal(size=q.shape) * n for n in noise], 1)
+    fit_deg = np.stack([fit + rng.normal(size=fit.shape) * (0.5 + 0.2 * s) for s in (1, 2, 3) for _ in range(3)], 1)
     return {
+        "fit_deg": fit_deg.astype(np.float32),
+        "fit_deg_names": [degrade.condition_name(k, s) for k in degrade.TRAIN_TYPES for s in (1, 2, 3)],
+        "q_suite": q_suite.astype(np.float32), "q_suite_names": q_names,
         "classes": classes, "fit_views": views.astype(np.float32),
         "fit_view_names": ["clean", "aug", "aug", "blur", "blur"], "fit_labels": fy,
         "val_x": val.astype(np.float32), "val_labels": vy, "gal_x": gal.astype(np.float32), "gal_labels": gy,
@@ -151,8 +174,10 @@ def supcon_loss(z, y, tau):
     return -(log_prob.sum(1) / pos.sum(1).clamp(min=1)).mean()
 
 
-def train_head(d, objective, cfg, dim, seed, views, args, device):
-    """Returns (embed_fn, best_val_map, best_epoch). views = names of fit views the head may sample."""
+def train_head(d, objective, cfg, dim, seed, views, args, device, degrade_p=0.0):
+    """Returns (embed_fn, best_val_map, best_epoch). views = names of fit views the head may sample.
+    degrade_p > 0: each sampled view is replaced, with that probability, by a cached degraded copy of the
+    same image (one of d["fit_deg"]'s training-type conditions, uniformly at random)."""
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
@@ -166,6 +191,9 @@ def train_head(d, objective, cfg, dim, seed, views, args, device):
     pool = np.array([i for i, n in enumerate(d["fit_view_names"]) if n in views])
     feats = torch.as_tensor((d["fit_views"] - mu) / sd, dtype=torch.float32, device=device)
     labels = torch.as_tensor(d["fit_labels"], dtype=torch.long, device=device)
+    feats_deg = None
+    if degrade_p > 0:
+        feats_deg = torch.as_tensor((d["fit_deg"] - mu) / sd, dtype=torch.float32, device=device)
     by_class = [np.flatnonzero(d["fit_labels"] == c) for c in range(C)]
     per_class = min(args.per_class, min(len(b) for b in by_class))
     steps = max(1, len(d["fit_labels"]) // (C * per_class))
@@ -193,6 +221,13 @@ def train_head(d, objective, cfg, dim, seed, views, args, device):
             rows = torch.as_tensor(np.repeat(idx, 2), device=device)
             cols = torch.as_tensor(pick.ravel(), device=device)
             x, yb = feats[rows, cols], labels[rows]
+            if feats_deg is not None:
+                swap = rng.random(len(rows)) < degrade_p
+                which = rng.integers(0, feats_deg.shape[1], len(rows))
+                if swap.any():
+                    sel = torch.as_tensor(np.flatnonzero(swap), device=device)
+                    x = x.clone()
+                    x[sel] = feats_deg[rows[sel], torch.as_tensor(which[swap], device=device)]
             z = head(x)
             if objective == "supcon":
                 loss = supcon_loss(F.normalize(z, dim=1), yb, cfg["tau"])
@@ -253,6 +288,7 @@ def main():
     parser.add_argument("--eval-every", type=int, default=5)
     parser.add_argument("--per-class", type=int, default=16)
     parser.add_argument("--device", default=None)
+    parser.add_argument("--suite", type=Path, help="features_suite*.npz from extract_suite.py (W5/W6, protocol C)")
     args = parser.parse_args()
     if args.smoke:
         args.epochs, args.eval_every = 2, 1
@@ -263,8 +299,13 @@ def main():
         print(msg, flush=True)
         log_file.write(msg + "\n")
 
-    d = synthetic() if args.smoke else load(args.features)
-    log(f"fit {d['fit_views'].shape}, val {d['val_x'].shape}, gallery {d['gal_x'].shape}, queries {d['q_clean'].shape}")
+    d = synthetic() if args.smoke else load(args.features, args.suite)
+    has_suite = "q_suite" in d
+    groups = suite_groups(d) if has_suite else {"train": [], "held_out": []}
+    log(f"fit {d['fit_views'].shape}, val {d['val_x'].shape}, gallery {d['gal_x'].shape}, queries {d['q_clean'].shape}"
+        + (f", suite fit {d['fit_deg'].shape}, suite queries {d['q_suite'].shape}" if has_suite else ""))
+    if has_suite and "suite_meta" in d:
+        log(f"suite: {json.dumps(d['suite_meta']['suite'])}")
 
     methods = {}  # name -> {"runs": [(embed_fn, val_map, epoch, seed)], "config": {...}, "family": str}
     t0 = time.time()
@@ -296,21 +337,32 @@ def main():
         methods["supcon_blur_256"] = {"runs": runs, "config": {**chosen["supcon"], "dim": 256, "blur_views": True},
                                       "family": "supcon_blur"}
         log("  supcon_blur_256: val " + ", ".join(f"{r[1]:.4f}" for r in runs))
+        if has_suite:  # W6: degradation-aware head (PRD: training types, p = 0.5, random severity)
+            runs = [(*train_head(d, "supcon", chosen["supcon"], 256, s, clean_views, args, device, degrade_p=0.5), s)
+                    for s in SEEDS]
+            methods["robust_256"] = {"runs": runs, "config": {**chosen["supcon"], "dim": 256, "degrade_p": 0.5,
+                                                              "degraded_views": d["fit_deg_names"]},
+                                     "family": "robust"}
+            log("  robust_256: val " + ", ".join(f"{r[1]:.4f}" for r in runs))
     log(f"training done in {time.time() - t0:.0f}s")
 
     # ---- evaluate on the pilot split (per query, averaged over seeds)
     per_query, summary = {}, {"methods": {}}
     metric_rows = []
+    suite_conds = groups["train"] + groups["held_out"]
     for name, m in methods.items():
-        res = {CLEAN: [], BLUR: []}
+        res = {c: [] for c in [CLEAN, BLUR] + suite_conds}
         for embed, *_ in m["runs"]:
             g = embed(d["gal_x"])
             res[CLEAN].append(retrieve(embed(d["q_clean"]), g, d["q_labels"], d["gal_labels"]))
             res[BLUR].append(retrieve(embed(d["q_blur"]), g, d["q_labels"], d["gal_labels"]))
+            for c in suite_conds:
+                q = d["q_suite"][:, d["q_suite_names"].index(c)]
+                res[c].append(retrieve(embed(q), g, d["q_labels"], d["gal_labels"]))
         entry = {"config": m["config"], "family": m["family"],
                  "val_loo_map": float(np.mean([r[1] for r in m["runs"]])),
                  "best_epochs": [r[2] for r in m["runs"]], "seeds": len(m["runs"])}
-        for cond in (CLEAN, BLUR):
+        for cond in res:
             ap = np.mean([r[0] for r in res[cond]], 0)
             p5 = np.mean([r[1] for r in res[cond]], 0)
             p10 = np.mean([r[2] for r in res[cond]], 0)
@@ -324,10 +376,17 @@ def main():
                                     "P@5": float(p5[i]), "P@10": float(p10[i])})
         entry["clean_per_activity_AP"] = {
             c: float(per_query[(name, CLEAN)][d["q_labels"] == i].mean()) for i, c in enumerate(d["classes"])}
+        suite_txt = ""
+        if has_suite:  # protocol C: per-query AP averaged over a group's 9 conditions (the source query is the unit)
+            for grp, conds in groups.items():
+                per_query[(name, f"suite_{grp}")] = np.mean([per_query[(name, c)] for c in conds], 0)
+                entry[f"suite_{grp}_mAP"] = float(per_query[(name, f"suite_{grp}")].mean())
+            suite_txt = (f" | suite train {100 * entry['suite_train_mAP']:.2f}"
+                         f" held-out {100 * entry['suite_held_out_mAP']:.2f}")
         summary["methods"][name] = entry
         log(f"{name:>16}: val {entry['val_loo_map']:.4f} | clean mAP {100 * entry[CLEAN]['mAP']:.2f} "
             f"(sd {100 * entry[CLEAN]['mAP_seed_sd']:.2f}) P@5 {100 * entry[CLEAN]['P@5']:.2f} "
-            f"| blur mAP {100 * entry[BLUR]['mAP']:.2f}")
+            f"| blur mAP {100 * entry[BLUR]['mAP']:.2f}" + suite_txt)
 
     with (args.out / "heads_metrics.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(metric_rows[0]))
@@ -353,6 +412,23 @@ def main():
             "supconblur256_vs_supcon256_clean": st.paired(pq[("supcon_blur_256", CLEAN)], pq[("supcon_256", CLEAN)]),
             "supcon128_over_supcon512_clean_ratio": st.ratio(pq[("supcon_128", CLEAN)], pq[("supcon_512", CLEAN)]),
         }
+        if "robust_256" in methods:
+            ni = st.paired(pq[("robust_256", CLEAN)], pq[("supcon_256", CLEAN)])
+            ni["noninferior_margin_pp"] = -1.0
+            ni["passes"] = ni["ci90_lower_pp"] > -1.0  # 5th percentile of the bootstrap distribution
+            tests["robustness"] = {
+                "H5a_robust256_vs_supcon256_suite_train": st.paired(pq[("robust_256", "suite_train")],
+                                                                    pq[("supcon_256", "suite_train")]),
+                "H5b_robust256_vs_supcon256_clean_noninferiority": ni,
+                "E_held_robust256_vs_supcon256_suite_held_out": st.paired(pq[("robust_256", "suite_held_out")],
+                                                                          pq[("supcon_256", "suite_held_out")]),
+                "supcon256_vs_frozen_suite_train": st.paired(pq[("supcon_256", "suite_train")],
+                                                             pq[("frozen", "suite_train")]),
+                "supcon256_vs_frozen_suite_held_out": st.paired(pq[("supcon_256", "suite_held_out")],
+                                                                pq[("frozen", "suite_held_out")]),
+                "robust256_vs_supconblur256_suite_held_out": st.paired(pq[("robust_256", "suite_held_out")],
+                                                                       pq[("supcon_blur_256", "suite_held_out")]),
+            }
     tests["exploratory_baselines"] = {
         f"{k}_vs_frozen_clean": st.paired(pq[(k, CLEAN)], pq[("frozen", CLEAN)])
         for k in ("pca_white", "lda", "linear_probe")}
@@ -370,8 +446,9 @@ def main():
     lines = []
     for name, e in summary["methods"].items():
         dim = e["config"].get("dim") or e["config"].get("n_components") or ("15" if name == "linear_probe" else "384")
-        if name.startswith(("ce_", "supcon")):
-            obj = {"ce": "CE", "supcon": "SupCon", "supcon_blur": "SupCon + blur views"}[e["family"]]
+        if name.startswith(("ce_", "supcon", "robust")):
+            obj = {"ce": "CE", "supcon": "SupCon", "supcon_blur": "SupCon + blur views",
+                   "robust": "SupCon + degraded views"}[e["family"]]
             text = f"+ head, {obj}"
         else:
             text = label[name]
