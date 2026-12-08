@@ -1,0 +1,65 @@
+{
+  "fold0": {
+    "unseen": [
+      "eating",
+      "fighting",
+      "running",
+      "texting",
+      "using_laptop"
+    ],
+    "seen": [
+      "calling",
+      "clapping",
+      "cycling",
+      "dancing",
+      "drinking",
+      "hugging",
+      "laughing",
+      "listening_to_music",
+      "sitting",
+      "sleeping"
+    ]
+  },
+  "fold1": {
+    "unseen": [
+      "calling",
+      "clapping",
+      "drinking",
+      "hugging",
+      "laughing"
+    ],
+    "seen": [
+      "cycling",
+      "dancing",
+      "eating",
+      "fighting",
+      "listening_to_music",
+      "running",
+      "sitting",
+      "sleeping",
+      "texting",
+      "using_laptop"
+    ]
+  },
+  "fold2": {
+    "unseen": [
+      "cycling",
+      "dancing",
+      "listening_to_music",
+      "sitting",
+      "sleeping"
+    ],
+    "seen": [
+      "calling",
+      "clapping",
+      "drinking",
+      "eating",
+      "fighting",
+      "hugging",
+      "laughing",
+      "running",
+      "texting",
+      "using_laptop"
+    ]
+  }
+}

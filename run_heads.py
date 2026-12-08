@@ -241,6 +241,7 @@ def train_head(d, objective, cfg, dim, seed, views, args, device, degrade_p=0.0)
             if m > best[0]:
                 best = (m, copy.deepcopy(head.state_dict()), epoch)
     head.load_state_dict(best[1])
+    embed.head, embed.mu, embed.sd = head, mu, sd  # for saving checkpoints and hidden-layer embeddings
     return embed, best[0], best[2]
 
 
