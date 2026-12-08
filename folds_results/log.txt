@@ -1,0 +1,54 @@
+{"fold0": {"unseen": ["eating", "fighting", "running", "texting", "using_laptop"], "seen": ["calling", "clapping", "cycling", "dancing", "drinking", "hugging", "laughing", "listening_to_music", "sitting", "sleeping"]}, "fold1": {"unseen": ["calling", "clapping", "drinking", "hugging", "laughing"], "seen": ["cycling", "dancing", "eating", "fighting", "listening_to_music", "running", "sitting", "sleeping", "texting", "using_laptop"]}, "fold2": {"unseen": ["cycling", "dancing", "listening_to_music", "sitting", "sleeping"], "seen": ["calling", "clapping", "drinking", "eating", "fighting", "hugging", "laughing", "running", "texting", "using_laptop"]}}
+fold 0: unseen ['eating', 'fighting', 'running', 'texting', 'using_laptop']; fit 6029, val 750
+  pca_white n=64: val 0.3050
+  pca_white n=128: val 0.2526
+  pca_white n=256: val 0.2162
+  pca_white n=384: val 0.1998
+  lda: val 0.7493
+  linear_probe C=0.01: val 0.7994
+  linear_probe C=0.1: val 0.7784
+  linear_probe C=1.0: val 0.7375
+  fold 0 chosen supcon: {'lr': 0.0003, 'tau': 0.2} (val 0.7899, 0.7968, 0.7970, 0.7872, 0.7929, 0.7984)
+  fold 0 chosen ce: {'lr': 0.003, 'ls': 0.1} (val 0.7250, 0.7937, 0.7178, 0.7848, 0.7128, 0.7460)
+  fold 0 ce_256: seen-val 0.7937, 0.7913, 0.7863
+  fold 0 supcon_256: seen-val 0.7984, 0.8089, 0.7967
+  fold 0 robust_256: seen-val 0.7979, 0.8096, 0.7986
+fold 1: unseen ['calling', 'clapping', 'drinking', 'hugging', 'laughing']; fit 6020, val 750
+  pca_white n=64: val 0.3237
+  pca_white n=128: val 0.2647
+  pca_white n=256: val 0.2264
+  pca_white n=384: val 0.2081
+  lda: val 0.7760
+  linear_probe C=0.01: val 0.8319
+  linear_probe C=0.1: val 0.8031
+  linear_probe C=1.0: val 0.7767
+  fold 1 chosen supcon: {'lr': 0.001, 'tau': 0.2} (val 0.8178, 0.8174, 0.8269, 0.8138, 0.8165, 0.8246)
+  fold 1 chosen ce: {'lr': 0.003, 'ls': 0.1} (val 0.7479, 0.8273, 0.7319, 0.8195, 0.7260, 0.7859)
+  fold 1 ce_256: seen-val 0.8273, 0.8224, 0.8252
+  fold 1 supcon_256: seen-val 0.8269, 0.8317, 0.8366
+  fold 1 robust_256: seen-val 0.8293, 0.8272, 0.8292
+fold 2: unseen ['cycling', 'dancing', 'listening_to_music', 'sitting', 'sleeping']; fit 6061, val 758
+  pca_white n=64: val 0.3110
+  pca_white n=128: val 0.2549
+  pca_white n=256: val 0.2181
+  pca_white n=384: val 0.1184
+  lda: val 0.7821
+  linear_probe C=0.01: val 0.8367
+  linear_probe C=0.1: val 0.8170
+  linear_probe C=1.0: val 0.7789
+  fold 2 chosen supcon: {'lr': 0.0003, 'tau': 0.2} (val 0.8183, 0.8255, 0.8254, 0.8198, 0.8251, 0.8312)
+  fold 2 chosen ce: {'lr': 0.003, 'ls': 0.1} (val 0.7455, 0.8065, 0.7427, 0.7996, 0.7455, 0.7737)
+  fold 2 ce_256: seen-val 0.8065, 0.8066, 0.8081
+  fold 2 supcon_256: seen-val 0.8312, 0.8268, 0.8261
+  fold 2 robust_256: seen-val 0.8265, 0.8213, 0.8255
+fold training done in 925s
+alpha curve ce_256 (val, unseen, mean of folds/seeds): 0.0:62.38 0.1:62.77 0.2:62.85 0.3:62.50 0.4:61.63 0.5:60.15 0.6:58.06 0.7:55.34 0.8:52.06 0.9:48.31 1.0:44.25 -> alpha* = 0.2
+alpha curve supcon_256 (val, unseen, mean of folds/seeds): 0.0:62.38 0.1:62.84 0.2:62.86 0.3:62.30 0.4:61.04 0.5:59.08 0.6:56.49 0.7:53.40 0.8:49.96 0.9:46.23 1.0:42.20 -> alpha* = 0.2
+fold 0 unseen: frozen 71.46 | pca_white 62.16 | lda 53.93 | linear_probe 49.05 | ce_256 49.60 | supcon_256 43.97 | robust_256 47.02 | V2_blend05_ce 69.63 | V3_blendstar_ce 72.15 | V4_rrf_ce 66.77 | V5_hidden_ce 68.95 | V2_blend05_supcon 67.67 | V3_blendstar_supcon 72.13 | V4_rrf_supcon 64.21 | V5_hidden_supcon 68.74
+fold 0   seen: frozen 47.30 | pca_white 29.87 | lda 76.44 | linear_probe 81.43 | ce_256 80.60 | supcon_256 82.52 | robust_256 81.55 | V2_blend05_ce 73.82 | V3_blendstar_ce 58.65 | V4_rrf_ce 71.51 | V5_hidden_ce 68.34 | V2_blend05_supcon 76.51 | V3_blendstar_supcon 60.33 | V4_rrf_supcon 73.23 | V5_hidden_supcon 67.73
+fold 1 unseen: frozen 54.31 | pca_white 47.93 | lda 38.56 | linear_probe 31.90 | ce_256 35.36 | supcon_256 31.25 | robust_256 35.35 | V2_blend05_ce 50.99 | V3_blendstar_ce 54.41 | V4_rrf_ce 49.27 | V5_hidden_ce 53.58 | V2_blend05_supcon 48.34 | V3_blendstar_supcon 54.25 | V4_rrf_supcon 47.54 | V5_hidden_supcon 50.34
+fold 1   seen: frozen 54.62 | pca_white 34.30 | lda 78.02 | linear_probe 85.08 | ce_256 82.24 | supcon_256 82.40 | robust_256 83.09 | V2_blend05_ce 76.92 | V3_blendstar_ce 64.56 | V4_rrf_ce 75.00 | V5_hidden_ce 72.58 | V2_blend05_supcon 78.89 | V3_blendstar_supcon 66.63 | V4_rrf_supcon 76.00 | V5_hidden_supcon 72.24
+fold 2 unseen: frozen 69.07 | pca_white 57.18 | lda 59.86 | linear_probe 53.74 | ce_256 51.67 | supcon_256 53.66 | robust_256 52.78 | V2_blend05_ce 68.13 | V3_blendstar_ce 70.43 | V4_rrf_ce 66.47 | V5_hidden_ce 67.41 | V2_blend05_supcon 68.59 | V3_blendstar_supcon 70.74 | V4_rrf_supcon 67.09 | V5_hidden_supcon 67.15
+fold 2   seen: frozen 49.22 | pca_white 33.41 | lda 79.64 | linear_probe 85.55 | ce_256 82.07 | supcon_256 83.88 | robust_256 84.98 | V2_blend05_ce 75.60 | V3_blendstar_ce 60.74 | V4_rrf_ce 73.28 | V5_hidden_ce 71.48 | V2_blend05_supcon 76.18 | V3_blendstar_supcon 61.16 | V4_rrf_supcon 73.55 | V5_hidden_supcon 72.80
+pooled unseen (150 queries): frozen 64.95 | pca_white 55.76 | lda 50.79 | linear_probe 44.90 | ce_256 45.54 | supcon_256 42.96 | robust_256 45.05 | V2_blend05_ce 62.92 | V3_blendstar_ce 65.66 | V4_rrf_ce 60.84 | V5_hidden_ce 63.31 | V2_blend05_supcon 61.53 | V3_blendstar_supcon 65.71 | V4_rrf_supcon 59.61 | V5_hidden_supcon 62.08
+done in 940s; wrote folds_results

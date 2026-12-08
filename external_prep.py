@@ -1,13 +1,28 @@
 """W18: external many-class test data (protocol F): BU101 and Stanford-40.
 
-fetch-bu101  BU101.zip (Ma et al. 2015; research use) is 42.6 GB of uncompressed PNGs stored in a zip. We read
+fetch-bu101  BU101.zip (Ma et al. 2015; research use) is 42.6 GB of PNGs (deflated, but barely smaller). We read
              its central directory over HTTP and fetch each image with a range request, then resize it to a
              256-pixel short side (bicubic) -- exactly the first step of the DINOv2/CLIP preprocessing, so
              features are unchanged -- and store it as lossless PNG (~3-4 GB instead of 42.6 GB). Resumable.
              Writes images/<class>/<name>.png and bu101_fetch.csv (original size per image).
+manifest     One CSV per dataset (dataset, class, source, path) in results_ext/.
+templates    Blank class-mapping sheets for two independent mappers (PRD: each external class -> one of HAR's
+             15 activities or "novel"); `merge` combines them (agreement -> that label, else "ambiguous").
+features     Frozen DINOv2 CLS features + 64-bit pHash of every external image (same preprocessing as HAR).
+screen       Near-duplicate screen (pHash Hamming <= 8 or DINOv2 cosine >= 0.95): each external set vs all
+             HAR training-derived images (leakage), and BU101 vs Stanford-40 (BU101 includes 2,769 Stanford-40
+             images). Writes pairs, contact sheets and a review CSV.
+sanity       V0 only (frozen DINOv2), the one model the PRD allows on external data before the scoring run:
+             leave-one-out mAP per dataset, to check loading and metrics.
 
 Usage
   python external_prep.py fetch-bu101 C:/data/bu101
+  python external_prep.py manifest   --bu101 C:/data/bu101 --stanford C:/data/stanford40 results_ext
+  python external_prep.py templates  results_ext
+  python external_prep.py merge      results_ext
+  python external_prep.py features   results_ext C:/data/external --dino-source ./dinov2-source --dino-checkpoint ./dinov2_vits14_pretrain.pth
+  python external_prep.py screen     results_ext C:/data/external dataset.zip results_w1 --dino-source ... --dino-checkpoint ...
+  python external_prep.py sanity     results_ext C:/data/external
 """
 import argparse
 import csv
@@ -16,6 +31,7 @@ import struct
 import threading
 import time
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -81,13 +97,18 @@ def fetch_member(url, info, out_dir):
     dst = out_dir / "images" / cls / (Path(name).stem + ".png")
     if dst.exists():
         return {"path": f"{cls}/{dst.name}", "class": cls, "status": "skip"}
-    assert info.compress_type == zipfile.ZIP_STORED, info.filename
     head = get_range(url, info.header_offset, info.header_offset + 29)
     sig, *_rest = struct.unpack("<IHHHHHIIIHH", head)
     assert sig == 0x04034B50
     n_name, n_extra = struct.unpack("<HH", head[26:30])
     start = info.header_offset + 30 + n_name + n_extra
     data = get_range(url, start, start + info.compress_size - 1)
+    if info.compress_type == zipfile.ZIP_DEFLATED:
+        data = zlib.decompress(data, -15)
+    elif info.compress_type != zipfile.ZIP_STORED:
+        raise ValueError(f"unsupported compression {info.compress_type}")
+    if zlib.crc32(data) != info.CRC:
+        raise IOError("CRC mismatch")
     with Image.open(io.BytesIO(data)) as im:
         im = im.convert("RGB")
         w, h = im.size
@@ -130,15 +151,219 @@ def fetch_bu101(args):
     print(f"done: {counts}" + ("; rerun to retry failures" if counts["fail"] else ""))
 
 
+HAR_ACTIVITIES = ("calling", "clapping", "cycling", "dancing", "drinking", "eating", "fighting", "hugging",
+                  "laughing", "listening_to_music", "running", "sitting", "sleeping", "texting", "using_laptop")
+DATASETS = ("bu101", "stanford40")
+
+
+def read_csv(path):
+    with Path(path).open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def write_csv(path, rows, fields=None):
+    with Path(path).open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields or list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+
+def manifest(args):
+    args.out.mkdir(parents=True, exist_ok=True)
+    if args.bu101:
+        root = args.bu101 / "images"
+        rows = [{"dataset": "bu101", "class": p.parent.name, "source": str(root), "path": f"{p.parent.name}/{p.name}"}
+                for p in sorted(root.glob("*/*.png"))]
+        write_csv(args.out / "manifest_bu101.csv", rows)
+        print(f"bu101: {len(rows)} images, {len({r['class'] for r in rows})} classes")
+    if args.stanford:
+        zp = args.stanford / "Stanford40_JPEGImages.zip"
+        with zipfile.ZipFile(zp) as z:
+            names = sorted(n for n in z.namelist() if n.lower().endswith(".jpg"))
+        rows = [{"dataset": "stanford40", "class": Path(n).stem.rsplit("_", 1)[0], "source": str(zp), "path": n}
+                for n in names]
+        write_csv(args.out / "manifest_stanford40.csv", rows)
+        print(f"stanford40: {len(rows)} images, {len({r['class'] for r in rows})} classes")
+
+
+def templates(args):
+    for mapper in ("A", "B"):
+        rows = []
+        for ds in DATASETS:
+            mp = args.out / f"manifest_{ds}.csv"
+            if mp.exists():
+                rows += [{"dataset": ds, "class": c, "har_activity": ""} for c in sorted({r["class"] for r in read_csv(mp)})]
+        path = args.out / f"class_mapping_mapper{mapper}.csv"
+        if path.exists():
+            print(f"{path} exists; not overwritten")
+            continue
+        write_csv(path, rows)
+        print(f"wrote {path}: {len(rows)} classes. Fill har_activity with one of {', '.join(HAR_ACTIVITIES)} or 'novel'.")
+
+
+def merge(args):
+    a = {(r["dataset"], r["class"]): r["har_activity"].strip() for r in read_csv(args.out / "class_mapping_mapperA.csv")}
+    b = {(r["dataset"], r["class"]): r["har_activity"].strip() for r in read_csv(args.out / "class_mapping_mapperB.csv")}
+    valid = set(HAR_ACTIVITIES) | {"novel"}
+    bad = [(k, v) for m in (a, b) for k, v in m.items() if v not in valid]
+    if bad or a.keys() != b.keys():
+        raise SystemExit(f"invalid or missing entries, e.g. {bad[:5]}")
+    rows = []
+    for k in sorted(a):
+        final = a[k] if a[k] == b[k] else "ambiguous"
+        group = "novel" if final == "novel" else "ambiguous" if final == "ambiguous" else "overlapping"
+        rows.append({"dataset": k[0], "class": k[1], "mapper_A": a[k], "mapper_B": b[k], "final": final, "group": group})
+    write_csv(args.out / "class_mapping_final.csv", rows)
+    for ds in DATASETS:
+        sub = [r for r in rows if r["dataset"] == ds]
+        print(ds, {g: sum(r["group"] == g for r in sub) for g in ("novel", "overlapping", "ambiguous")})
+
+
+class ExtImages:
+    """(DINOv2 center-crop tensor, 64 pHash bits) for manifest rows from a zip or a folder."""
+
+    def __init__(self, rows):
+        self.rows, self.zips, self.pre = rows, {}, None
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getstate__(self):
+        return {**self.__dict__, "zips": {}}
+
+    def __getitem__(self, i):
+        import imagehash
+        import numpy as np
+        import torch
+        from PIL import ImageOps
+        from extract_features import build_transforms
+        if self.pre is None:
+            self.pre = build_transforms()[0]
+        r = self.rows[i]
+        if r["source"].lower().endswith(".zip"):
+            z = self.zips.setdefault(r["source"], zipfile.ZipFile(r["source"]))
+            data = z.read(r["path"])
+        else:
+            data = (Path(r["source"]) / r["path"]).read_bytes()
+        with Image.open(io.BytesIO(data)) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+        return self.pre(im), torch.as_tensor(imagehash.phash(im).hash.ravel().astype(np.uint8))
+
+
+def features(args):
+    import numpy as np
+    import torch
+    from near_dup_audit import encode
+    args.cache.mkdir(parents=True, exist_ok=True)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    for ds in DATASETS:
+        out = args.cache / f"features_{ds}.npz"
+        if out.exists():
+            print(f"{out} exists")
+            continue
+        rows = read_csv(args.out / f"manifest_{ds}.csv")
+        f, h = encode(ExtImages(rows), args, device)  # L2-normalized features, uint64 pHash
+        np.savez_compressed(out, x=f.astype(np.float32), phash=h, paths=np.array([r["path"] for r in rows]),
+                            classes=np.array([r["class"] for r in rows]))
+        print(f"saved {out}: {f.shape}")
+
+
+def screen(args):
+    import numpy as np
+    import torch
+    from near_dup_audit import COS_MIN, PHASH_MAX, ZipCleanPhash, compare, encode
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    har_cache = args.cache / "har_train_phash_features.npz"
+    har = read_csv(args.manifest_dir / "manifest.csv")
+    if har_cache.exists():
+        z = np.load(har_cache)
+        hf, hh = z["x"], z["phash"]
+    else:
+        hf, hh = encode(ZipCleanPhash(args.dataset_zip, [r["archive_path"] for r in har]), args, device)
+        np.savez_compressed(har_cache, x=hf, phash=hh)
+    ext = {ds: np.load(args.cache / f"features_{ds}.npz") for ds in DATASETS}
+    rows = []
+    for ds, e in ext.items():
+        for i, j, ham, c in compare(e["x"], e["phash"], hf, hh):
+            rows.append({"kind": f"{ds}_vs_har", "a_dataset": ds, "a_class": str(e["classes"][i]), "a_path": str(e["paths"][i]),
+                         "b_dataset": "har_" + har[j]["role"], "b_class": har[j]["activity"], "b_path": har[j]["archive_path"],
+                         "hamming": ham, "cosine": round(c, 5)})
+    b, s = ext["bu101"], ext["stanford40"]
+    for i, j, ham, c in compare(b["x"], b["phash"], s["x"], s["phash"]):
+        rows.append({"kind": "bu101_vs_stanford40", "a_dataset": "bu101", "a_class": str(b["classes"][i]), "a_path": str(b["paths"][i]),
+                     "b_dataset": "stanford40", "b_class": str(s["classes"][j]), "b_path": str(s["paths"][j]),
+                     "hamming": ham, "cosine": round(c, 5)})
+    rows.sort(key=lambda r: (r["kind"], -r["cosine"]))
+    for k, r in enumerate(rows):
+        r["pair_id"] = k
+        r["confirmed"] = ""
+    fields = ["pair_id", "kind", "a_dataset", "a_class", "a_path", "b_dataset", "b_class", "b_path", "hamming", "cosine", "confirmed"]
+    out = args.out / "near_dup_external"
+    out.mkdir(parents=True, exist_ok=True)
+    write_csv(out / "review.csv", rows, fields)
+    from collections import Counter
+    summary = {"thresholds": {"phash_hamming_max": PHASH_MAX, "dinov2_cosine_min": COS_MIN},
+               "flagged_pairs": dict(Counter(r["kind"] for r in rows)),
+               "unique_external_images_flagged_vs_har": {ds: len({r["a_path"] for r in rows if r["kind"] == f"{ds}_vs_har"})
+                                                        for ds in DATASETS}}
+    import json
+    (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(json.dumps(summary, indent=2))
+
+
+def sanity(args):
+    import json
+    import numpy as np
+    from open_set import ap_from_scores
+    report = {}
+    for ds in DATASETS:
+        z = np.load(args.cache / f"features_{ds}.npz")
+        x, cls = z["x"], z["classes"]
+        labels = np.unique(cls, return_inverse=True)[1]
+        aps = []
+        for s in range(0, len(x), 1024):  # chunked leave-one-out
+            sc = x[s:s + 1024] @ x.T
+            sc[np.arange(len(sc)), np.arange(s, s + len(sc))] = -np.inf
+            o = np.argsort(-sc, axis=1, kind="stable")[:, :-1]
+            hits = labels[o] == labels[s:s + 1024, None]
+            aps.append((hits * (hits.cumsum(1) / np.arange(1, hits.shape[1] + 1))).sum(1) / hits.sum(1))
+        ap = np.concatenate(aps)
+        per_class = {c: float(ap[cls == c].mean()) for c in np.unique(cls)}
+        report[ds] = {"n": int(len(x)), "classes": int(len(per_class)), "V0_frozen_loo_mAP": float(ap.mean()),
+                      "chance_approx": float(np.mean([(np.sum(cls == c) - 1) / (len(x) - 1) for c in cls])),
+                      "per_class_AP": per_class}
+        print(f"{ds}: {len(x)} images, {len(per_class)} classes, frozen DINOv2 LOO mAP {100 * ap.mean():.2f}% "
+              f"(chance ~{100 * report[ds]['chance_approx']:.2f}%)")
+    (args.out / "sanity_frozen_only.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("fetch-bu101")
     b.add_argument("out", type=Path)
     b.add_argument("--workers", type=int, default=12)
+    m = sub.add_parser("manifest")
+    m.add_argument("out", type=Path)
+    m.add_argument("--bu101", type=Path)
+    m.add_argument("--stanford", type=Path)
+    for name in ("templates", "merge"):
+        sub.add_parser(name).add_argument("out", type=Path)
+    for name in ("features", "screen", "sanity"):
+        q = sub.add_parser(name)
+        q.add_argument("out", type=Path)
+        q.add_argument("cache", type=Path)
+        if name == "screen":
+            q.add_argument("dataset_zip", type=Path)
+            q.add_argument("manifest_dir", type=Path)
+        if name != "sanity":
+            q.add_argument("--dino-source", type=Path)
+            q.add_argument("--dino-checkpoint", type=Path)
+            q.add_argument("--batch-size", type=int, default=128)
+            q.add_argument("--workers", type=int, default=3)
     args = p.parse_args()
-    if args.cmd == "fetch-bu101":
-        fetch_bu101(args)
+    {"fetch-bu101": fetch_bu101, "manifest": manifest, "templates": templates, "merge": merge,
+     "features": features, "screen": screen, "sanity": sanity}[args.cmd](args)
 
 
 if __name__ == "__main__":
