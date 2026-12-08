@@ -1,0 +1,24 @@
+{
+  "pairs_reviewed": 15,
+  "pairs_confirmed": 11,
+  "removed_by_role": {
+    "fit": 8,
+    "reserved_validation": 1
+  },
+  "confirmed_pilot_images_kept": [
+    "human_activity_retrieval_dataset/train/Image_1787.jpg",
+    "human_activity_retrieval_dataset/train/Image_3175.jpg"
+  ],
+  "role_counts_before": {
+    "pilot_query": 150,
+    "pilot_gallery": 990,
+    "reserved_validation": 1130,
+    "fit": 9063
+  },
+  "role_counts_after": {
+    "pilot_query": 150,
+    "pilot_gallery": 990,
+    "reserved_validation": 1129,
+    "fit": 9055
+  }
+}

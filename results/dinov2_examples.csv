@@ -1,0 +1,11 @@
+method,rank,query,query_activity,retrieved,retrieved_activity,relevant
+dinov2,1,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_7527.jpg,cycling,True
+dinov2,2,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_2350.jpg,cycling,True
+dinov2,3,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_10497.jpg,cycling,True
+dinov2,4,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_12256.jpg,cycling,True
+dinov2,5,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_11101.jpg,cycling,True
+dinov2,1,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_11142.jpg,texting,True
+dinov2,2,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_5407.jpg,texting,True
+dinov2,3,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_5250.jpg,texting,True
+dinov2,4,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_7198.jpg,texting,True
+dinov2,5,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_10746.jpg,texting,True

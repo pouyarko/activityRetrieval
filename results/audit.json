@@ -1,0 +1,40 @@
+{
+  "dataset_zip_bytes": 217860640,
+  "original_partition_counts": {
+    "gallery": 1000,
+    "query_images": 150,
+    "train": 11443
+  },
+  "annotated_classes": 15,
+  "filename_overlaps": 0,
+  "unreadable_images": [],
+  "exact_pixel_train_images_matching_official_partitions": 10,
+  "exact_pixel_train_images_in_conflicting_label_groups_after_overlap_removal": 0,
+  "redundant_exact_pixel_copies_removed_after_other_exclusions": 100,
+  "exact_pixel_official_gallery_images_matching_official_queries": 1,
+  "retained_training_by_activity": {
+    "calling": 763,
+    "clapping": 761,
+    "cycling": 763,
+    "dancing": 759,
+    "drinking": 758,
+    "eating": 758,
+    "fighting": 749,
+    "hugging": 756,
+    "laughing": 758,
+    "listening_to_music": 764,
+    "running": 759,
+    "sitting": 763,
+    "sleeping": 699,
+    "texting": 760,
+    "using_laptop": 763
+  },
+  "manifest_role_counts": {
+    "pilot_query": 150,
+    "pilot_gallery": 990,
+    "reserved_validation": 1130,
+    "fit": 9063
+  },
+  "seed": 20261124,
+  "hash_method": "SHA-256 of oriented RGB dimensions and pixel bytes"
+}

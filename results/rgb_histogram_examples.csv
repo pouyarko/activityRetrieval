@@ -1,0 +1,11 @@
+method,rank,query,query_activity,retrieved,retrieved_activity,relevant
+rgb_histogram,1,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_8634.jpg,running,False
+rgb_histogram,2,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_9846.jpg,dancing,False
+rgb_histogram,3,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_10048.jpg,eating,False
+rgb_histogram,4,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_10889.jpg,sleeping,False
+rgb_histogram,5,human_activity_retrieval_dataset/train/Image_3327.jpg,cycling,human_activity_retrieval_dataset/train/Image_10694.jpg,fighting,False
+rgb_histogram,1,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_9428.jpg,dancing,False
+rgb_histogram,2,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_6902.jpg,calling,False
+rgb_histogram,3,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_7747.jpg,drinking,False
+rgb_histogram,4,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_2460.jpg,listening_to_music,False
+rgb_histogram,5,human_activity_retrieval_dataset/train/Image_8347.jpg,texting,human_activity_retrieval_dataset/train/Image_11999.jpg,using_laptop,False

@@ -1,0 +1,153 @@
+fit (9063, 5, 384), val (1130, 384), gallery (990, 384), queries (150, 384)
+baselines
+  pca_white n=64: val 0.2982
+  pca_white n=128: val 0.2368
+  pca_white n=256: val 0.1950
+  pca_white n=384: val 0.1759
+  lda: val 0.6880
+  linear_probe C=0.01: val 0.7677
+  linear_probe C=0.1: val 0.7487
+  linear_probe C=1.0: val 0.7130
+heads on cuda
+  tune supcon {'lr': 0.001, 'tau': 0.05}: val 0.7367 (epoch 10)
+  tune supcon {'lr': 0.001, 'tau': 0.1}: val 0.7440 (epoch 20)
+  tune supcon {'lr': 0.001, 'tau': 0.2}: val 0.7573 (epoch 25)
+  tune supcon {'lr': 0.0003, 'tau': 0.05}: val 0.7416 (epoch 20)
+  tune supcon {'lr': 0.0003, 'tau': 0.1}: val 0.7477 (epoch 20)
+  tune supcon {'lr': 0.0003, 'tau': 0.2}: val 0.7606 (epoch 20)
+  chosen supcon: {'lr': 0.0003, 'tau': 0.2}
+  tune ce {'lr': 0.003, 'ls': 0.0}: val 0.6483 (epoch 45)
+  tune ce {'lr': 0.003, 'ls': 0.1}: val 0.7254 (epoch 35)
+  tune ce {'lr': 0.001, 'ls': 0.0}: val 0.6336 (epoch 5)
+  tune ce {'lr': 0.001, 'ls': 0.1}: val 0.7083 (epoch 55)
+  tune ce {'lr': 0.0003, 'ls': 0.0}: val 0.6369 (epoch 10)
+  tune ce {'lr': 0.0003, 'ls': 0.1}: val 0.6746 (epoch 50)
+  chosen ce: {'lr': 0.003, 'ls': 0.1}
+  supcon_128: val 0.7541, 0.7561, 0.7577
+  supcon_256: val 0.7606, 0.7600, 0.7563
+  supcon_512: val 0.7623, 0.7591, 0.7587
+  ce_128: val 0.7172, 0.7179, 0.7214
+  ce_256: val 0.7254, 0.7221, 0.7200
+  ce_512: val 0.7221, 0.7155, 0.7207
+  supcon_blur_256: val 0.7563, 0.7510, 0.7535
+training done in 828s
+          frozen: val 0.4092 | clean mAP 42.71 (sd 0.00) P@5 66.53 | blur mAP 31.43
+       pca_white: val 0.2982 | clean mAP 30.86 (sd 0.00) P@5 61.33 | blur mAP 20.67
+             lda: val 0.6880 | clean mAP 69.56 (sd 0.00) P@5 78.40 | blur mAP 53.26
+    linear_probe: val 0.7677 | clean mAP 77.78 (sd 0.00) P@5 79.87 | blur mAP 58.77
+      supcon_128: val 0.7560 | clean mAP 76.99 (sd 0.28) P@5 82.62 | blur mAP 55.55
+      supcon_256: val 0.7589 | clean mAP 76.52 (sd 0.24) P@5 82.36 | blur mAP 55.41
+      supcon_512: val 0.7600 | clean mAP 76.84 (sd 0.77) P@5 82.76 | blur mAP 55.28
+          ce_128: val 0.7188 | clean mAP 73.73 (sd 0.40) P@5 82.89 | blur mAP 49.31
+          ce_256: val 0.7225 | clean mAP 73.02 (sd 0.35) P@5 82.22 | blur mAP 48.65
+          ce_512: val 0.7194 | clean mAP 74.08 (sd 0.14) P@5 84.62 | blur mAP 48.36
+ supcon_blur_256: val 0.7536 | clean mAP 76.41 (sd 0.45) P@5 82.13 | blur mAP 68.48
+{
+ "confirmatory_holm": {
+  "H1_supcon256_vs_frozen_clean": {
+   "delta_pp": 33.804318800665506,
+   "ci95_pp": [
+    31.041950333738928,
+    36.48861254284183
+   ],
+   "ci90_lower_pp": 31.485573662051763,
+   "p": 9.999000099990002e-05,
+   "p_holm": 0.00029997000299970003
+  },
+  "H2_supcon256_vs_ce256_clean": {
+   "delta_pp": 3.5006340819834136,
+   "ci95_pp": [
+    2.165035961945894,
+    4.880805436920937
+   ],
+   "ci90_lower_pp": 2.367366568648414,
+   "p": 9.999000099990002e-05,
+   "p_holm": 0.00029997000299970003
+  },
+  "H3_supcon256_vs_linear_probe_clean": {
+   "delta_pp": -1.2668875128861263,
+   "ci95_pp": [
+    -2.7604333114184363,
+    0.2978776519366228
+   ],
+   "ci90_lower_pp": -2.5379739087360256,
+   "p": 0.11098890110988902,
+   "p_holm": 0.11098890110988902
+  }
+ },
+ "exploratory": {
+  "ce256_vs_frozen_clean": {
+   "delta_pp": 30.303684718682096,
+   "ci95_pp": [
+    27.775874328188277,
+    32.7319403896978
+   ],
+   "ci90_lower_pp": 28.1797674394147,
+   "p": 9.999000099990002e-05
+  },
+  "supcon256_vs_frozen_blur": {
+   "delta_pp": 23.974143400752578,
+   "ci95_pp": [
+    20.700047714925574,
+    27.332133286287863
+   ],
+   "ci90_lower_pp": 21.189192177894608,
+   "p": 9.999000099990002e-05
+  },
+  "supconblur256_vs_supcon256_blur": {
+   "delta_pp": 13.078074486677455,
+   "ci95_pp": [
+    10.166559820852257,
+    16.0722742152103
+   ],
+   "ci90_lower_pp": 10.63424451053055,
+   "p": 9.999000099990002e-05
+  },
+  "supconblur256_vs_supcon256_clean": {
+   "delta_pp": -0.10663859045528576,
+   "ci95_pp": [
+    -0.9158702963609173,
+    0.6905031783889723
+   ],
+   "ci90_lower_pp": -0.7908467635723387,
+   "p": 0.8182181781821818
+  },
+  "supcon128_over_supcon512_clean_ratio": {
+   "ratio": 1.00193769225568,
+   "ci95": [
+    0.9967403711866495,
+    1.0069659796635646
+   ]
+  }
+ },
+ "exploratory_baselines": {
+  "pca_white_vs_frozen_clean": {
+   "delta_pp": -11.856149178647136,
+   "ci95_pp": [
+    -12.938443813115724,
+    -10.72614592731368
+   ],
+   "ci90_lower_pp": -12.78396676571357,
+   "p": 9.999000099990002e-05
+  },
+  "lda_vs_frozen_clean": {
+   "delta_pp": 26.849484381351697,
+   "ci95_pp": [
+    24.503538400650555,
+    29.201557022309515
+   ],
+   "ci90_lower_pp": 24.850342994148097,
+   "p": 9.999000099990002e-05
+  },
+  "linear_probe_vs_frozen_clean": {
+   "delta_pp": 35.07120631355164,
+   "ci95_pp": [
+    31.916554855116107,
+    38.043202354687814
+   ],
+   "ci90_lower_pp": 32.461034113475705,
+   "p": 9.999000099990002e-05
+  }
+ }
+}
+wrote heads_results/summary_heads.json, heads_metrics.csv, table_rows.tex, log.txt

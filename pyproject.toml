@@ -1,0 +1,45 @@
+[project]
+name = "activity-retrieval"
+version = "0.1.0"
+description = "CS533: Robust image-to-image retrieval of human activities (DINOv2 + SupCon heads)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Deep learning (CUDA 12.8 build for the RTX 5070 / Blackwell)
+    "torch",
+    "torchvision",
+    "open-clip-torch",
+    # Retrieval / ML
+    "faiss-cpu",
+    "scikit-learn",
+    "numpy",
+    "scipy",
+    "pandas",
+    # Images, degradations, near-duplicate audit
+    "pillow",
+    "opencv-python-headless",
+    "imagehash",
+    # COCO distractors
+    "pycocotools",
+    "requests",
+    # Demo, plots, utilities
+    "gradio",
+    "matplotlib",
+    "tqdm",
+    "pyyaml",
+    "kagglehub",
+]
+
+[dependency-groups]
+dev = ["ipykernel", "pytest"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

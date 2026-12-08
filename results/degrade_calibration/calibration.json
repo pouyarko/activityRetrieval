@@ -1,0 +1,83 @@
+{
+  "n_validation": 1129,
+  "clean_loo_mAP": 40.93170243806748,
+  "pilot_blur3_mAP": 29.62120001770383,
+  "suite": {
+    "gaussian_blur": {
+      "params": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "role": "train"
+    },
+    "jpeg": {
+      "params": [
+        30,
+        15,
+        5
+      ],
+      "role": "train"
+    },
+    "low_light": {
+      "params": [
+        1.5,
+        2.2,
+        3.0
+      ],
+      "role": "train"
+    },
+    "motion_blur": {
+      "params": [
+        9,
+        15,
+        21
+      ],
+      "role": "held_out"
+    },
+    "gaussian_noise": {
+      "params": [
+        0.04,
+        0.08,
+        0.12
+      ],
+      "role": "held_out"
+    },
+    "low_resolution": {
+      "params": [
+        64,
+        48,
+        32
+      ],
+      "role": "held_out"
+    }
+  },
+  "mAP_by_condition": {
+    "clean": 40.93170243806748,
+    "gaussian_blur_s1": 40.79102750608811,
+    "gaussian_blur_s2": 40.32934441116464,
+    "gaussian_blur_s3": 37.083717920152175,
+    "jpeg_s1": 40.388366860283966,
+    "jpeg_s2": 39.898242753453914,
+    "jpeg_s3": 33.98160620976197,
+    "low_light_s1": 40.95802641341756,
+    "low_light_s2": 40.60660644462723,
+    "low_light_s3": 39.95594770686733,
+    "motion_blur_s1": 36.355203431026986,
+    "motion_blur_s2": 31.563412192017502,
+    "motion_blur_s3": 26.469694141940316,
+    "gaussian_noise_s1": 40.426746192683765,
+    "gaussian_noise_s2": 39.784787441513544,
+    "gaussian_noise_s3": 38.60816550230218,
+    "low_resolution_s1": 39.09167794012,
+    "low_resolution_s2": 37.55903284065997,
+    "low_resolution_s3": 33.362248375643134,
+    "pilot_blur3": 29.62120001770383
+  },
+  "flags": [
+    "gaussian_blur: severity 1 drops mAP by < 1 point -> make it stronger",
+    "jpeg: severity 1 drops mAP by < 1 point -> make it stronger",
+    "low_light: severity 1 drops mAP by < 1 point -> make it stronger",
+    "gaussian_noise: severity 1 drops mAP by < 1 point -> make it stronger"
+  ]
+}

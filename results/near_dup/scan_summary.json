@@ -1,0 +1,29 @@
+{
+  "thresholds": {
+    "phash_hamming_max": 8,
+    "dinov2_cosine_min": 0.95,
+    "phash": "imagehash.phash 64-bit"
+  },
+  "images": {
+    "training_derived": 11333,
+    "official": 1150
+  },
+  "flagged_pairs": {
+    "train_vs_official": 15,
+    "official_query_vs_gallery": 1
+  },
+  "flagged_by_role": {
+    "reserved_validation->official_gallery": 1,
+    "fit->official_query": 4,
+    "fit->official_gallery": 7,
+    "pilot_gallery->official_gallery": 3,
+    "official_query->official_gallery": 1
+  },
+  "flagged_by": {
+    "phash+cos": 8,
+    "cos": 1,
+    "phash": 7
+  },
+  "flagged_label_mismatch": 2,
+  "unique_training_images_flagged": 15
+}
