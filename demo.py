@@ -17,6 +17,7 @@ import argparse
 import csv
 import io
 import json
+import os
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -29,7 +30,7 @@ import open_set as osr
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "demo_cache"
 FINAL_RECORD = ROOT / "results_final" / "run_record.json"
-STANFORD_ZIP = Path("C:/data/stanford40/Stanford40_JPEGImages.zip")
+STANFORD_ZIP = Path(os.environ.get("IRS_DATA", "C:/data")) / "stanford40" / "Stanford40_JPEGImages.zip"
 DEG_TYPES = ["none"] + list(degrade.SUITE)
 METHODS = ["Frozen DINOv2", "Trained head (SupCon-256)", "Blend, alpha = 0.5 (V2)", "Adaptive blend (V6)"]
 

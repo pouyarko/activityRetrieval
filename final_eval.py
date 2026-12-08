@@ -30,6 +30,7 @@ import datetime
 import hashlib
 import io
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -51,8 +52,11 @@ HEADS_SUMMARY = ROOT / "heads_results_w6" / "summary_heads.json"
 FOLDS_DIR = ROOT / "folds_results"
 ADAPTIVE = ROOT / "adaptive_results"
 EXT_DIR = ROOT / "results_ext"
-COCO_FEATURES = Path("C:/data/coco_distractors/features_coco50k.npz")
-CACHE = Path("C:/data/final_cache")
+# data kept outside the repository (COCO distractors, external datasets, feature cache): set IRS_DATA to move it,
+# IRS_CACHE to use a separate feature cache (e.g. for a fresh-clone check)
+DATA = Path(os.environ.get("IRS_DATA", "C:/data"))
+COCO_FEATURES = DATA / "coco_distractors" / "features_coco50k.npz"
+CACHE = Path(os.environ.get("IRS_CACHE", DATA / "final_cache"))
 DINO_SOURCE, DINO_CKPT = ROOT / "dinov2-source", ROOT / "dinov2_vits14_pretrain.pth"
 IMNET = ((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))
 CLIPN = ((0.48145466, 0.4578275, 0.40821073), (0.26862954, 0.26130258, 0.27577711))

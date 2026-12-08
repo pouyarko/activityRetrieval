@@ -1,7 +1,7 @@
 """W14: build every report exhibit (PRD "Final report" list) from one scoring run's outputs.
 
 Reads <results>/summary.json and <results>/per_query/*.csv (written by final_eval.py), index_results/ (W10/W11
-development benchmark, for the insertion figure), the manifests, and the cached features in C:/data/final_cache
+development benchmark, for the insertion figure), the manifests, and the cached features in $IRS_CACHE (default C:/data/final_cache)
 (qualitative panels only). Nothing is re-scored except the top-5 lists drawn in the qualitative figure.
 
 Outputs in <out>/:
@@ -19,6 +19,7 @@ Usage
 import argparse
 import csv
 import json
+import os
 from collections import Counter, defaultdict
 from pathlib import Path
 from zipfile import ZipFile
@@ -26,7 +27,7 @@ from zipfile import ZipFile
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
-CACHE = Path("C:/data/final_cache")
+CACHE = Path(os.environ.get("IRS_CACHE", Path(os.environ.get("IRS_DATA", "C:/data")) / "final_cache"))
 
 # reference palette (dataviz skill, light mode): categorical slots 1-3 + neutral reference
 BLUE, ORANGE, AQUA, GRAY = "#257de0", "#f47230", "#00b894", "#8a8a8a"
