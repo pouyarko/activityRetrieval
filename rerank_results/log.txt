@@ -1,0 +1,37 @@
+validation (frozen, LOO): no re-ranking 40.91; best k-reciprocal k1=50 k2=10 lambda=0.1: 50.60
+fold 0 done (52s)
+fold 1 done (60s)
+fold 2 done (67s)
+[protocol D] frozen                                     unseen-restr 64.95 | seen-restr 50.38 | mixed unseen 42.71 | mixed seen 42.71
+[protocol D] frozen + re-ranking                        unseen-restr 77.89 | seen-restr 61.91 | mixed unseen 53.38 | mixed seen 53.38
+[protocol D] V1 head                                    unseen-restr 42.96 | seen-restr 82.93 | mixed unseen 18.93 | mixed seen 72.29
+[protocol D] V1 head + re-ranking                       unseen-restr 44.97 | seen-restr 83.93 | mixed unseen 21.37 | mixed seen 71.97
+[protocol D] V3 blend (alpha=0.2)                       unseen-restr 65.71 | seen-restr 62.71 | mixed unseen 42.53 | mixed seen 53.58
+[protocol D] V3 blend (alpha=0.2) + re-ranking          unseen-restr 78.32 | seen-restr 73.63 | mixed unseen 52.77 | mixed seen 63.74
+[protocol D] V6 adaptive blend                          unseen-restr 59.30 | seen-restr 80.95 | mixed unseen 35.23 | mixed seen 71.18
+[protocol D] V6 adaptive blend + re-ranking             unseen-restr 67.42 | seen-restr 84.27 | mixed unseen 42.59 | mixed seen 74.00
+[scale] +0k | frozen                                         mAP 42.71 (0.0s per run)
+[scale] +0k | frozen + re-ranking                            mAP 53.38 (0.4s per run)
+[scale] +0k | V1 head                                        mAP 76.94 (0.0s per run)
+[scale] +0k | V1 head + re-ranking                           mAP 79.34 (0.2s per run)
+[scale] +0k | V3 blend (alpha=0.2)                           mAP 53.93 (0.0s per run)
+[scale] +0k | V3 blend (alpha=0.2) + re-ranking              mAP 64.51 (0.4s per run)
+[scale] +0k | V6 adaptive blend                              mAP 75.49 (0.0s per run)
+[scale] +0k | V6 adaptive blend + re-ranking                 mAP 78.28 (0.2s per run)
+[scale] +10k | frozen                                        mAP 37.56 (0.1s per run)
+[scale] +10k | frozen + re-ranking                           mAP 50.84 (1.5s per run)
+[scale] +10k | V1 head                                       mAP 58.27 (0.0s per run)
+[scale] +10k | V1 head + re-ranking                          mAP 63.29 (1.2s per run)
+[scale] +10k | V3 blend (alpha=0.2)                          mAP 47.81 (0.1s per run)
+[scale] +10k | V3 blend (alpha=0.2) + re-ranking             mAP 61.39 (1.4s per run)
+[scale] +10k | V6 adaptive blend                             mAP 63.64 (0.1s per run)
+[scale] +10k | V6 adaptive blend + re-ranking                mAP 72.32 (1.3s per run)
+[scale] +50k | frozen                                        mAP 32.49 (0.1s per run)
+[scale] +50k | frozen + re-ranking                           mAP 47.06 (6.6s per run)
+[scale] +50k | V1 head                                       mAP 46.98 (0.1s per run)
+[scale] +50k | V1 head + re-ranking                          mAP 53.91 (5.9s per run)
+[scale] +50k | V3 blend (alpha=0.2)                          mAP 41.75 (0.1s per run)
+[scale] +50k | V3 blend (alpha=0.2) + re-ranking             mAP 57.52 (7.3s per run)
+[scale] +50k | V6 adaptive blend                             mAP 55.05 (0.2s per run)
+[scale] +50k | V6 adaptive blend + re-ranking                mAP 69.71 (7.1s per run)
+done in 179s; wrote rerank_results
