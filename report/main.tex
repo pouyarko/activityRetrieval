@@ -1,0 +1,594 @@
+%% Final report, CS533 Information Retrieval Systems (W17). ACM sigconf with the nonacm option (PRD v2.1).
+%%
+%% Build: pdflatex main && bibtex main && pdflatex main && pdflatex main   (or upload report/ and the exhibits folder to Overleaf)
+%%
+%% Draft vs. final
+%%   \finalfalse  tables and figures come from ../exhibits_rehearsal (pilot split; figures stamped REHEARSAL), numbers in
+%%                the text are pilot numbers in orange (\prov), and the open-set section is a placeholder.
+%%   \finaltrue   after `python final_eval.py --final` and `python make_exhibits.py`: exhibits come from ../exhibits.
+%%                Then re-check every \prov number against exhibits/tables.md, rewrite the sentences whose outcome
+%%                changed, and remove the \prov and \todo marks (both turn black / vanish in final mode).
+\documentclass[sigconf,nonacm]{acmart}
+
+\newif\iffinal
+\finalfalse
+
+\iffinal
+  \newcommand{\exdir}{../exhibits}
+  \newcommand{\prov}[1]{#1}
+  \newcommand{\todo}[1]{}
+\else
+  \newcommand{\exdir}{../exhibits_rehearsal}
+  \newcommand{\prov}[1]{\textcolor{orange}{#1}}
+  \newcommand{\todo}[1]{\par\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textcolor{red}{\textbf{TODO:} #1}}}\par}
+\fi
+
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\begin{document}
+
+% PRD: "The title can drop 'Toward' once results are in. It must stay truthful to whatever H1-H3 show."
+% Decide after the final run (H1 and H2 held on the pilot; H3 did not).
+\title{Same Activity, Different Look: Toward Robust Image-to-Image Retrieval of Human Activities}
+\subtitle{Final Report, CS533 Information Retrieval Systems, Fall 2026}
+
+\author{Pouya Rashidi Kia}
+\affiliation{%
+  \institution{Bilkent University}
+  \department{Department of Computer Engineering}
+  \city{Ankara}
+  \country{T\"urkiye}}
+
+\author{Aydin Ranjbaran}
+\affiliation{%
+  \institution{Bilkent University}
+  \department{Department of Computer Engineering}
+  \city{Ankara}
+  \country{T\"urkiye}}
+
+\author{Amir Aliyev}
+\affiliation{%
+  \institution{Bilkent University}
+  \department{Department of Computer Engineering}
+  \city{Ankara}
+  \country{T\"urkiye}}
+
+\renewcommand{\shortauthors}{Rashidi Kia, Ranjbaran and Aliyev}
+
+\begin{abstract}
+Query-by-example image retrieval lets a user search a photo collection with a photo instead of words. We study a version
+in which a result is relevant if it shows the same human activity as the query. One activity looks very different across
+people, viewpoints and scenes, while different activities, such as calling and texting, can look alike. On a 15-activity
+dataset, we train small projection heads on frozen DINOv2 features and compare them, under a matched budget and a
+pre-registered statistical protocol, with frozen features, CLIP and classifier-based projections. A supervised contrastive
+(SupCon) head raises mAP from \prov{42.7\%} to \prov{76.9\%}, beats a cross-entropy head by \prov{3.7} points, and matches,
+but does not beat, a linear probe. Training with degraded views raises degraded-query mAP by \prov{5.5} points without
+hurting clean queries, also for degradation types not seen in training. Partial fine-tuning of the encoder reaches
+\prov{83.7\%}. The trained heads fail on activities they never saw: on held-out activities they fall below frozen DINOv2
+(\prov{43.0\%} vs.\ \prov{64.9\%}). Blending the head's similarity with frozen DINOv2's at search time recovers this, and a
+novelty-adaptive blend keeps most of the head's gain on known activities. We test this open-set blending on BU101 and
+Stanford-40, with 101 and 40 activity classes. \todo{Add the BU101 and Stanford-40 outcome (H6, H7) after the scoring run;
+replace every orange number with the official-test value.}
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept><concept_id>10002951.10003317.10003371.10003386</concept_id>
+<concept_desc>Information systems~Image search</concept_desc><concept_significance>500</concept_significance></concept>
+<concept><concept_id>10002951.10003317.10003359.10003362</concept_id>
+<concept_desc>Information systems~Retrieval effectiveness</concept_desc><concept_significance>300</concept_significance></concept>
+<concept><concept_id>10010147.10010178.10010224.10010240.10010241</concept_id>
+<concept_desc>Computing methodologies~Image representations</concept_desc><concept_significance>300</concept_significance></concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Information systems~Image search}
+\ccsdesc[300]{Information systems~Retrieval effectiveness}
+\ccsdesc[300]{Computing methodologies~Image representations}
+
+\keywords{content-based image retrieval, query by example, human activity, supervised contrastive learning, foundation
+models, robustness, open-set retrieval, DINOv2}
+
+\maketitle
+
+\iffinal\else
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{Draft.} Numbers in
+\textcolor{orange}{orange} and every table and figure come from the development pilot split (150 queries, 990 gallery
+images), not the official test sets, which are scored once by \texttt{final\_eval.py --final}. Figures are stamped
+REHEARSAL. The open-set results (protocol F) are not available before that run.}}
+\fi
+
+%% ===========================================================================================================
+\section{Introduction}
+
+Content-based image retrieval lets a user search with an example image rather than a text query~\cite{smeulders2000cbir}.
+It helps when the content is hard to put into words, or when the collection has no captions. We focus on activity-level
+relevance: given a query photo, rank the gallery so that photos showing the same activity come first. The system is
+language-independent by design. Images go in, images come out, and no text is needed at search time.
+
+Activity retrieval is hard for two reasons. Within one activity, people, clothing, viewpoints and backgrounds vary widely.
+Across activities, the visual difference can be small: calling and texting share a phone and a similar pose. A model can
+therefore match the scene or an object and still miss the activity. Real queries are also often degraded by blur,
+compression or poor light. General-purpose image features such as CLIP~\cite{radford2021clip} and
+DINOv2~\cite{oquab2023dinov2} transfer well across tasks, and fine-tuning features for retrieval improved landmark
+retrieval~\cite{radenovic2019finetuning}. It is less clear how much training adds for activities once the comparison is
+controlled, and what training does to activities outside the training set.
+
+We ask five research questions. RQ1--RQ4 are worded as in our interim report; RQ5 was added before any external data was
+scored.
+\begin{description}
+  \item[RQ1] Does a trained projection head improve mAP over frozen features, and does the objective (cross-entropy vs.\
+  supervised contrastive) matter?
+  \item[RQ2] Does training with degraded queries raise their mAP while keeping clean-query mAP within a fixed margin?
+  \item[RQ3] How much retrieval quality survives at smaller embedding sizes?
+  \item[RQ4] Do the gains hold for activities that were not seen during training?
+  \item[RQ5] Does blending the trained head with frozen DINOv2 at search time retrieve activities outside the 15 training
+  classes better than either model alone, on datasets with many more classes?
+\end{description}
+
+\paragraph{Contributions.} (i) A leakage-audited evaluation of query-by-example activity retrieval with six protocols:
+official test, leave-one-out, degraded queries, unseen activities, a gallery of up to 51,000 images, and two external
+many-class datasets. (ii) A matched-budget comparison of SupCon and cross-entropy heads against frozen DINOv2, CLIP and
+three classifier-based projections, with confirmatory tests fixed before scoring. (iii) Evidence that a head trained on
+15 activities collapses activities it never saw, and a search-time blend that needs no retraining and fits in one FAISS
+index. (iv) Reproducible code: one command per table, a fresh-clone check, and a CPU demo.
+
+%% ===========================================================================================================
+\section{Related Work}
+
+\paragraph{Retrieval with deep features.} Content-based retrieval has a long history~\cite{smeulders2000cbir}.
+Radenovi\'c et al.\ showed that CNN features fine-tuned for retrieval outperform off-the-shelf features on
+landmarks~\cite{radenovic2019finetuning}. FAISS makes exact and approximate nearest-neighbor search practical at
+scale~\cite{johnson2021faiss}.
+
+\paragraph{Foundation features and metric learning.} CLIP learns image features from paired text~\cite{radford2021clip}.
+DINOv2 learns them without labels and gives strong frozen features~\cite{oquab2023dinov2}. Supervised contrastive
+(SupCon) loss pulls together embeddings that share a label~\cite{khosla2020supcon}. Musgrave et al.\ found that many
+reported gains in metric learning shrink once backbones, budgets and tuning are matched~\cite{musgrave2020reality}.
+Berton et al.\ give recent practical guidance on losses and batch composition for retrieval
+training~\cite{berton2025training}. Our matched-budget comparison follows this line.
+
+\paragraph{Human action retrieval.} Wang et al.\ study image-based human action retrieval on
+Stanford-40~\cite{yao2011stanford40} and PASCAL VOC 2012 Action~\cite{wang2024regionaware}. Their model uses the bounding
+box of the person who performs the action. Our system uses whole images and no boxes. BU101~\cite{ma2017bu101} collects
+web images for the 101 action classes of UCF101~\cite{soomro2012ucf101}; we use it, and Stanford-40, only as test data.
+
+\paragraph{Degraded queries.} Zou et al.\ retrieve objects affected by motion blur~\cite{zou2024motionblur}. Shen et al.\
+learn hash codes for degraded queries searched against a clean database~\cite{shen2024degraded}. Our degradation types
+follow common-corruption benchmarks~\cite{hendrycks2019corruptions}.
+
+\paragraph{Combining rankers.} Score and rank fusion are standard in IR; reciprocal rank fusion is a strong
+parameter-free method~\cite{cormack2009rrf}. Our blends fuse a specialized and a general embedding of the same image, and
+we include reciprocal rank fusion as one variant.
+
+%% ===========================================================================================================
+\section{Data}
+
+\paragraph{Training and test data.} We use the Human Activity Retrieval dataset~\cite{grover2023har}. It has 15 activities:
+calling, clapping, cycling, dancing, drinking, eating, fighting, hugging, laughing, listening to music, running, sitting,
+sleeping, texting and using a laptop. The archive holds 11,443 training images, 1,000 official gallery images and 150
+official queries (10 per activity). A result is relevant if its activity label matches the query's. It is the only data
+any model is trained or tuned on. \todo{Confirm the dataset's origin (likely a re-split of the DPhi ``Human Action
+Recognition'' data, ODbL) and cite it with its license.}
+
+\paragraph{Exact-copy audit.} All 12,593 images decoded. Hashing the oriented RGB pixels found 10 training images that also
+occur in the official test partitions and 100 redundant training copies; we removed all 110. One official gallery image is
+identical to an official query; protocols A, C and E also report a sensitivity check without that match.
+
+\paragraph{Near-duplicate audit.} Exact hashing misses resized, cropped or re-encoded copies. We compared every
+training-derived image with every official test image and flagged pairs with a 64-bit perceptual-hash distance of at
+most 8 or a DINOv2 cosine similarity of at least 0.95. Of the 15 flagged pairs, 11 were confirmed by eye. We removed the 9
+confirmed copies from the fit and validation partitions. Two confirmed copies are pilot gallery images; the pilot split was
+fixed before the audit, so we kept them and report them here.
+
+\paragraph{Splits.} From the remaining training images we drew a stratified validation set per activity
+(seed 20261124). Model selection uses only its reserved part, by leave-one-out mAP. A pilot of 150 queries and 990 gallery
+images, also inside the training partition, served for development. The official query and gallery sets were scored once.
+Table~\ref{tab:data} lists the partitions.
+
+\paragraph{External test data.} BU101~\cite{ma2017bu101} (23,804 images, 101 classes) is the primary many-class test and
+Stanford-40~\cite{yao2011stanford40} (9,532 images, 40 classes) the replication. Neither is used for training or tuning.
+The same near-duplicate screen against all HAR training-derived images flagged 18 BU101 and 7 Stanford-40 images; we
+dropped the 3 and 2 confirmed copies. BU101 contains Stanford-40 images (1,977 flagged pairs), which does not matter
+because each dataset is scored on its own. Before scoring, two team members independently mapped each external class to
+one of HAR's 15 activities or to ``novel''; classes they disagreed on are ``ambiguous'' and count only in ``all classes''.
+\todo{Report the mapping: number of novel, overlapping and ambiguous classes per dataset, and the agreement rate. Publish
+the mapping table (results\_ext/class\_mapping\_final.csv) in an appendix or the repository.}
+
+\paragraph{Distractors.} For the scale test we add up to 50,000 MS-COCO 2017 training images~\cite{lin2014coco} with no
+person annotation, drawn with a fixed seed (the 10,000 set is the first 10,000). A photo without a person cannot show a
+human activity, so every distractor is non-relevant. They are easy negatives: this tests scale, not hard confusions.
+\todo{Report the contamination check: how many of the 200 sampled distractors (contamination\_sheet\_*.png) show a person.}
+
+\input{\exdir/tables/data}
+
+%% ===========================================================================================================
+\section{Method}
+
+\subsection{Retrieval pipeline}
+Each image $x$ is encoded by a frozen DINOv2 ViT-S/14 encoder~\cite{oquab2023dinov2}: resize to 256 pixels on the short
+side (bicubic), center crop to 224, ImageNet normalization, 384-dimensional CLS feature $f(x)$. An optional trained head
+$h$ maps this feature to an embedding $z(x)$, which is $\ell_2$-normalized. The gallery is embedded once, offline. A query
+is ranked against it by cosine similarity:
+\begin{equation}
+  s(q, x) = z(q)^{\top} z(x), \qquad \lVert z(q) \rVert_2 = \lVert z(x) \rVert_2 = 1.
+  \label{eq:cosine}
+\end{equation}
+Algorithm~\ref{alg:retrieval} gives the procedure. Adding a gallery photo only requires encoding it and inserting its
+vector.
+
+\begin{algorithm}[t]
+\caption{Query-by-example activity retrieval}
+\label{alg:retrieval}
+\begin{algorithmic}[1]
+\Require gallery $\mathcal{G}$, encoder $f$, head $h$, query $q$, depth $k$
+\For{each $x \in \mathcal{G}$} \Comment{offline, once}
+  \State $z(x) \gets h(f(x)) / \lVert h(f(x)) \rVert_2$
+\EndFor
+\State $z(q) \gets h(f(q)) / \lVert h(f(q)) \rVert_2$ \Comment{online}
+\State compute $s(q, x)$ for all $x \in \mathcal{G}$ with Eq.~\ref{eq:cosine}
+\State \Return the $k$ gallery images with the highest $s(q, x)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Projection heads}
+The head is a two-layer MLP ($384 \to 512 \to d$ with GELU), $d \in \{128, 256, 512\}$, on the DINOv2 feature
+standardized with fit-set statistics. For each fit image we cache the feature of the center crop and of two random
+augmented crops (random resized crop with scale 0.35--1, horizontal flip, color jitter 0.3/0.3/0.2/0.05), so training
+never runs the encoder. Batches are class-balanced: 16 images per activity, each contributing two cached views (480
+embeddings).
+
+\paragraph{Cross-entropy (CE).} A linear classifier on the head output is trained with cross-entropy and discarded at
+retrieval time.
+
+\paragraph{Supervised contrastive (SupCon).} For an anchor $i$ in a batch, with $P(i)$ the other samples that share its
+activity label and temperature $\tau$~\cite{khosla2020supcon}:
+\begin{equation}
+  \mathcal{L}_i = -\frac{1}{|P(i)|} \sum_{p \in P(i)}
+  \log \frac{\exp(z_i^{\top} z_p / \tau)}{\sum_{a \neq i} \exp(z_i^{\top} z_a / \tau)}.
+\end{equation}
+
+\paragraph{Matched budget.} Both objectives use the same head, data, sampler, AdamW (weight decay $10^{-4}$) and 60
+epochs, with a checkpoint every 5 epochs selected by leave-one-out mAP on the reserved validation images. Each objective
+gets 6 tuning trials at $d = 256$ and seed 0. For SupCon these are learning rate $\in \{10^{-3}, 3 \cdot 10^{-4}\} \times
+\tau \in \{0.05, 0.1, 0.2\}$; for CE, learning rate $\in \{3 \cdot 10^{-3}, 10^{-3}, 3 \cdot 10^{-4}\} \times$ label
+smoothing $\in \{0, 0.1\}$. Validation chose $3 \cdot 10^{-4}$ and $\tau = 0.2$ for SupCon, and $3 \cdot 10^{-3}$ with
+smoothing 0.1 for CE. The chosen setting is trained with seeds 0, 1 and 2 at every size.
+
+\paragraph{Degradation-aware head (Robust-256, RQ2).} The selected SupCon setting at $d = 256$, where each sampled view is
+replaced, with probability 0.5, by a cached degraded copy of the same image (one of the three training degradation types
+of Section~\ref{sec:protocols}, at a random severity). A degraded photo is then a positive for clean photos of the same
+activity. A second variant (``+ blur views'') uses Gaussian blur only, with radius drawn from $U[1, 4]$.
+
+\paragraph{Partial fine-tuning.} We unfreeze the last two DINOv2 blocks and the final norm and train them with a SupCon-256
+head (selected setting) at backbone learning rate $10^{-5}$, for 20 epochs, with image-level augmentation on the GPU
+and bf16 autocast. Checkpoints are selected as for the heads. GPU training is not bit-for-bit deterministic, so we report
+the spread over three seeds.
+
+\subsection{Baselines}
+An RGB color histogram and an ImageNet ResNet-50~\cite{he2016resnet} were measured in the pilot. In the final comparison
+we keep frozen DINOv2, the CLIP ViT-B/16 image encoder~\cite{radford2021clip} (same $224 \times 224$ crop, CLIP's
+normalization), and three cheap projections of the frozen DINOv2 features that any trained head must beat, because every
+test activity also appears in training: PCA whitening (64 dimensions, chosen on validation), shrinkage LDA (14
+dimensions), and a linear probe (logistic regression, $C = 0.01$ chosen on validation) whose class-probability vector is
+the embedding.
+
+\subsection{Open-set retrieval by blending}
+\label{sec:blend}
+A head trained on 15 activities may group activities it never saw poorly. At search time, with no retraining, we blend its
+similarity with frozen DINOv2's:
+\begin{equation}
+  s_\alpha(q, x) = \alpha \, \frac{h(q)^{\top} h(x)}{\sigma_h} + (1 - \alpha) \, \frac{f(q)^{\top} f(x)}{\sigma_f},
+  \label{eq:blend}
+\end{equation}
+with $h$ and $f$ $\ell_2$-normalized and $\sigma_h$, $\sigma_f$ the standard deviations of cosine similarity over 100,000
+random pairs of HAR fit images (for SupCon-256, $\sigma_h \approx 0.28$ and $\sigma_f \approx 0.12$). The scaling puts
+both similarities on one scale, so $\alpha$ means what it says. Because the score is an inner product, it equals the
+inner product of $e(x) = [\sqrt{\alpha/\sigma_h}\, h(x) ; \sqrt{(1-\alpha)/\sigma_f}\, f(x)]$, so the blend fits in one
+640-dimensional FAISS index. Table~\ref{tab:variants} lists the variants; none needs training.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Open-set variants. All use the SupCon-256 head; CE-256 versions are exploratory.}
+\label{tab:variants}
+\begin{tabular}{lp{0.68\columnwidth}}
+\toprule
+ID & Definition \\
+\midrule
+V0 & Frozen DINOv2 ($\alpha = 0$) \\
+V1 & SupCon-256 head ($\alpha = 1$) \\
+V2 & Blend, $\alpha = 0.5$, fixed before any experiment (primary) \\
+V3 & Blend, $\alpha = \alpha^*$ from the HAR unseen-activity folds \\
+V4 & Reciprocal rank fusion of V0 and V1 ($k = 60$)~\cite{cormack2009rrf} \\
+V5 & The head's 512-d hidden layer \\
+V6 & Novelty-adaptive blend: $\alpha$ per query from its familiarity \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Choosing $\alpha$ without test data.} $\alpha = 0.5$ was fixed in advance. $\alpha^*$ comes from the HAR
+unseen-activity folds (protocol D): in each fold, the head trained on the 10 seen activities is blended with frozen DINOv2
+and $\alpha \in \{0, 0.1, \ldots, 1\}$ is scored on the reserved validation images of the 5 unseen activities. The best
+mean over folds and seeds gave $\alpha^* = \prov{0.2}$ for both heads.
+
+\paragraph{Novelty-adaptive blend (V6).} A query's familiarity is its cosine similarity, in head space, to the nearest
+centroid of the head's training classes. V6 uses $\alpha_{\text{hi}}$ for familiar queries and $\alpha_{\text{lo}}$ for
+the others; the threshold is a percentile of the head's own fit images' familiarity, so it transfers to any head. Only the
+query side is re-weighted, so one index still suffices. The three parameters were tuned on the fold heads with the
+reserved validation images of all 15 activities as a mixed gallery: $\alpha_{\text{hi}} = 0.8$, $\alpha_{\text{lo}} = 0.4$
+and the 10th percentile. On the pilot split, familiarity separates seen from unseen queries with an AUROC of \prov{0.81}.
+
+%% ===========================================================================================================
+\section{Evaluation Protocol}
+\label{sec:protocols}
+
+\paragraph{Metrics.} For a query $q$ with $R_q$ relevant gallery items, $P_q(k)$ the precision at rank $k$ and
+$\mathrm{rel}_q(k) \in \{0, 1\}$,
+\begin{equation}
+  \mathrm{AP}(q) = \frac{1}{R_q} \sum_{k=1}^{N} P_q(k)\, \mathrm{rel}_q(k), \qquad
+  \mathrm{MAP@R}(q) = \frac{1}{R_q} \sum_{k=1}^{R_q} P_q(k)\, \mathrm{rel}_q(k).
+\end{equation}
+mAP over the full ranking is the primary metric; we also report P@5, P@10, MAP@R and per-activity AP. Cost is measured
+as single-query latency (median of 150 queries $\times$ 5 repeats after a warm-up, one CPU thread), index memory, build
+time and Recall@10 of approximate search against exact search.
+
+\paragraph{Protocols.} (A) The 150 official queries against the 1,000-image official gallery. (B) Leave-one-out within
+the official gallery, about 1,000 queries, for statistical power. (C) Queries degraded in 18 ways (6 types $\times$ 3
+severities, Table~\ref{tab:suite}) against the clean gallery, plus the pilot's blur (radius 3 at native resolution) as a
+19th condition. (D) Unseen activities: three folds of 10 seen and 5 unseen activities (a seeded permutation of the 15),
+with everything trained or tuned in a fold restricted to its seen activities and the queries and gallery restricted to the
+5 unseen ones; every activity is unseen once. (E) The official gallery plus 10,000 or 50,000 distractors, with exact search
+and FAISS IVF-Flat ($\mathrm{nlist} = 4\sqrt{N}$, $\mathrm{nprobe} \in \{1, 4, 16, 64\}$) and HNSW ($M = 32$,
+$\mathrm{efSearch} \in \{16, 64, 256\}$). (F) Each BU101 (or Stanford-40) image queries the rest of its dataset
+(leave-one-out); results are reported for novel, overlapping and all classes.
+
+\paragraph{Degradation suite.} Each degradation is applied after the $224 \times 224$ center crop and before
+normalization, so a parameter means the same thing for every image; random parts are seeded per image. We calibrated the
+suite once with frozen DINOv2 on the reserved validation images (severity 1 must move mAP by at least 1 point, severity 3
+must keep it above 15\%) and then froze it. Table~\ref{tab:suite} gives the frozen parameters.
+
+\begin{table}[t]
+\centering
+\small
+\caption{The frozen degradation suite. Frozen DINOv2 validation mAP (leave-one-out, clean 40.9\%) at severity 1 / 3.}
+\label{tab:suite}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrlr}
+\toprule
+Type & S1 & S2 & S3 & Role & mAP S1 / S3 \\
+\midrule
+Gaussian blur ($\sigma$, px) & 2.5 & 4 & 6 & train & 39.4 / 25.6 \\
+JPEG (quality) & 12 & 6 & 3 & train & 39.4 / 26.3 \\
+Low light (gamma) & 3.5 & 6 & 10 & train & 39.4 / 31.8 \\
+Motion blur (kernel, px) & 9 & 15 & 21 & held out & 36.4 / 26.5 \\
+Gaussian noise ($\sigma$) & 0.1 & 0.2 & 0.3 & held out & 39.2 / 25.1 \\
+Low resolution (short side, px) & 64 & 48 & 32 & held out & 39.0 / 33.3 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Statistics.} The unit is the query. For learned methods, a query's AP is averaged over 3 training seeds, and
+the seed spread is reported separately. Comparisons use a two-sided paired sign-flip randomization test on per-query AP
+with 10,000 draws~\cite{smucker2007significance}; intervals come from a class-stratified bootstrap over queries (10,000
+resamples). In protocol C, all degraded versions of a query are resampled together and signs flip per source query.
+Holm correction~\cite{holm1979} is applied within two confirmatory families fixed before scoring.
+\emph{Family A} (protocol A): H1, SupCon-256 beats frozen DINOv2; H2, SupCon-256 and CE-256 differ; H3, SupCon-256 beats
+the better cheap projection on validation, which was the linear probe. \emph{Family B} (protocol F, BU101): H6, blending
+helps on novel activities (V2 vs.\ V1, novel classes); H7, blending beats frozen DINOv2 overall (V2 vs.\ V0, all
+classes). With about 23,800 BU101 queries almost any difference is significant, so H6 and H7 also require a gain of at
+least 1 point. Non-inferiority tests (H5b: the robust head on clean queries; H8: V2 vs.\ V1 on protocol A) pass if the
+5th percentile of the bootstrap distribution of the difference is above $-1$ point. H4 (128-d keeps at least 95\% of
+512-d mAP) uses the bootstrap interval of the mAP ratio. Everything else is exploratory.
+
+\paragraph{Evaluation discipline.} All choices used HAR's reserved validation images. Before the scoring run, only frozen
+DINOv2 was run on the external datasets, to check loading and metrics. The official test sets and the external datasets
+were scored once, by one command that refuses a dirty code tree, an incomplete class mapping or a second run, and records
+the commit and inputs.
+
+%% ===========================================================================================================
+\section{Results}
+
+\subsection{Trained heads and objectives (RQ1)}
+Table~\ref{tab:main_results} gives all methods on protocols A and B, and Table~\ref{tab:family_A_tests} the tests.
+Frozen DINOv2 reaches \prov{42.7\%} mAP; CLIP is lower (\prov{39.4\%}) despite a higher P@5. The SupCon-256 head raises
+mAP to \prov{76.9\%}, a gain of \prov{34.2} points (H1 holds). It beats the CE head by \prov{3.7} points (H2 holds), and
+the gap is consistent across embedding sizes and on protocol B. It does not beat the linear probe (\prov{$-0.9$} points,
+$p = \prov{0.32}$; H3 does not hold), and on protocol B the probe is slightly but significantly better
+(\prov{$+1.1$} points). Because every test activity was seen in training, the task is close to classification, and a
+linear classifier on DINOv2 features is as good a retrieval embedding as a trained metric head. The gain of training is
+real, but on the 15 known activities it does not need a contrastive objective. PCA whitening, the one unsupervised
+projection, lowers mAP to \prov{30.8\%}.
+
+Partial fine-tuning of the last two encoder blocks is the best model, at \prov{83.7\%} (\prov{$+6.8$} points over the
+SupCon head, exploratory). Per activity, the gains are largest where frozen features were weakest: sitting rises from
+\prov{17\%} AP to \prov{42\%} with the head and \prov{57\%} with fine-tuning, calling from \prov{27\%} to \prov{58\%} and
+\prov{87\%}, clapping from \prov{25\%} to \prov{76\%}. Sitting remains the hardest activity for every method.
+
+\input{\exdir/tables/main_results}
+\input{\exdir/tables/family_A_tests}
+
+\subsection{Embedding size (RQ3)}
+Figure~\ref{fig:embedding_size} shows mAP against $d$. Within each objective, size barely matters: SupCon-128 keeps
+\prov{100.6\%} of SupCon-512's mAP (95\% CI \prov{99.7--101.5\%}), so H4 passes. A 128-dimensional embedding is enough for
+15 activities, and halves the index memory of the 256-dimensional one.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{\exdir/figures/embedding_size.pdf}
+  \caption{Protocol A mAP against embedding size for CE and SupCon heads (error bars: SD over 3 seeds), with the frozen
+  DINOv2 and linear-probe references.}
+  \label{fig:embedding_size}
+\end{figure}
+
+\subsection{Degraded queries (RQ2)}
+Figure~\ref{fig:robustness} and Tables~\ref{tab:robustness_summary} and~\ref{tab:robustness_tests} give the results.
+Every degradation lowers every method. The trained heads lose more mAP in absolute terms than frozen DINOv2 (averaged over
+the training types, \prov{12.5} points for SupCon-256 against \prov{7.1}), about the same fraction, and stay far above it. CLIP is the most fragile (\prov{22.8\%} average over the training types). Training with degraded views raises
+the average over the three training types from \prov{64.5\%} to \prov{70.0\%} (\prov{$+5.5$} points, H5a holds) and is
+non-inferior on clean queries (\prov{$+0.5$} points, 90\% lower bound above $-1$; H5b holds). The gain carries over to the
+three held-out types (\prov{$+4.1$} points, exploratory), so the head learned robustness to degradation in general, not
+only to the types it saw. On the pilot's blur condition from the interim report, mAP rises from \prov{31.4\%} (frozen) to
+\prov{55.2\%} (SupCon) and \prov{66.8\%} (robust head).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{\exdir/figures/robustness.pdf}
+  \caption{Protocol C: mAP against severity for each degradation type, for frozen DINOv2, the SupCon-256 head and the
+  degradation-aware Robust-256 head. Top row: types used in training; bottom row: held-out types.}
+  \label{fig:robustness}
+\end{figure*}
+
+\input{\exdir/tables/robustness_summary}
+\input{\exdir/tables/robustness_tests}
+
+\subsection{Unseen activities (RQ4)}
+Figure~\ref{fig:unseen_activities} and Table~\ref{tab:unseen_activities} give protocol D. On their seen activities the
+fold heads behave as before, far above frozen DINOv2. On the 5 activities each head never saw, they fall \emph{below}
+frozen DINOv2: pooled over the three folds, the SupCon head reaches \prov{43.0\%} against \prov{64.9\%}. CE, the linear
+probe, LDA and the robust head collapse in the same way (\prov{45--51\%}). Training on 15 activities did not teach a
+general notion of activity; it specialized the space to the activities it saw and discarded information that frozen
+DINOv2 uses to separate the others. (Absolute numbers on the unseen subsets are higher than on the seen ones because each
+unseen gallery holds only 5 activities.)
+
+Blending recovers the loss. The $\alpha^*$ blend (\prov{65.7\%}) matches frozen DINOv2 on unseen activities, but because
+$\alpha^* = \prov{0.2}$ weights the head lightly, it gives up most of the head's gain on seen activities. The adaptive
+blend V6 trades the other way: \prov{59.3\%} on unseen activities, and within \prov{1.3--2.9} points of the head on seen
+ones.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{\exdir/figures/unseen_activities.pdf}
+  \caption{Protocol D: mAP gain over frozen DINOv2 on each fold's seen and unseen activities (error bars: 95\% bootstrap
+  intervals).}
+  \label{fig:unseen_activities}
+\end{figure*}
+
+\input{\exdir/tables/unseen_activities}
+
+\subsection{Activities outside the training set (RQ5)}
+\iffinal
+Table~\ref{tab:open_set} gives V0--V6 on BU101 and Stanford-40 by class group, Table~\ref{tab:open_set_tests} the family
+B tests, Figure~\ref{fig:alpha_curve} the full $\alpha$ curve (diagnostic only; nothing was chosen on external data) and
+Figure~\ref{fig:per_class_scatter} the per-class comparison of frozen DINOv2 and the head.
+\todo{Write this section from the scoring run: H6 and H7 on BU101 with intervals; whether Stanford-40 replicates;
+novel vs.\ overlapping classes for V0, V1, V2 and V6; which of the four outcomes in the PRD the results match.}
+
+\input{\exdir/tables/open_set}
+\input{\exdir/tables/open_set_tests}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{\exdir/figures/alpha_curve.pdf}
+  \caption{Protocol F (BU101): mAP against the blend weight $\alpha$, from frozen DINOv2 ($\alpha = 0$) to the head
+  ($\alpha = 1$), on novel, overlapping and all classes. The fixed $\alpha = 0.5$ and the validation-chosen $\alpha^*$
+  are marked.}
+  \label{fig:alpha_curve}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{\exdir/figures/per_class_scatter.pdf}
+  \caption{Protocol F: per-class AP of frozen DINOv2 (V0) against the SupCon-256 head (V1), colored by class group.
+  Points above the diagonal are classes where the head helps.}
+  \label{fig:per_class_scatter}
+\end{figure}
+\else
+\todo{Protocol F results (BU101, Stanford-40) come only from the scoring run. In final mode this section inputs
+tables open\_set and open\_set\_tests and figures alpha\_curve and per\_class\_scatter; the rehearsal versions use a HAR
+stand-in and are not results, so they are not shown here.}
+On HAR, the cost of blending on the 15 known activities is clear: the fixed $\alpha = 0.5$ blend loses \prov{8.0} points
+to the head on protocol A, so H8 (non-inferiority) does not hold, while V6 loses only \prov{1.5} points.
+\fi
+
+\subsection{Scale and insertion}
+Table~\ref{tab:scale_exact} gives exact search with distractors and Table~\ref{tab:scale_index} the FAISS indexes. Adding
+50,000 non-person images lowers frozen DINOv2 from \prov{42.7\%} to \prov{32.5\%} and the SupCon head from
+\prov{76.9\%} to \prov{47.0\%}. The head loses more, likely because its space is tuned to 15 activities and has no
+region for images that show none of them, so distractors land near the class clusters. The blends degrade least; V6 keeps \prov{55.1\%} at 50,000 distractors.
+Approximate search costs almost nothing in quality: at 50,000 distractors, IVF ($\mathrm{nprobe} = 16$) and HNSW
+($\mathrm{efSearch} = 64$) keep Recall@10 at \prov{0.97--1.00} and cut single-query latency from \prov{5--6}~ms to about
+\prov{0.2}~ms on one CPU thread. The 256-dimensional head index is a third smaller than the 384-dimensional frozen one.
+
+For dynamic insertion (Figure~\ref{fig:insertion}), an IVF index trained on half of the 50,990-image pool and filled in
+five steps stays as accurate as an index rebuilt from scratch at every size (Recall@10 \prov{0.985} vs.\ \prov{0.983}
+after the last step). For a fixed encoder, the IVF structure learned on half the data does not need retraining at this
+scale. These insertion measurements come from the development benchmark on pilot queries.
+
+\input{\exdir/tables/scale_exact}
+\input{\exdir/tables/scale_index}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{\exdir/figures/insertion.pdf}
+  \caption{Dynamic insertion: Recall@10 against exact search and AP@1000 of an IVF index trained on half of the pool and
+  filled in five steps, compared with an index rebuilt at each size ($\mathrm{nprobe} = 16$).}
+  \label{fig:insertion}
+\end{figure*}
+
+\subsection{Qualitative examples}
+Figure~\ref{fig:qualitative} shows top-5 results of frozen DINOv2 and V6 for queries chosen by fixed rules from the
+per-query AP files: the largest gain on a clean query, a typical (90th-percentile) gain on a heavily blurred query, a
+typical gain on a novel-activity query, and the query where V6 does worst. \todo{Describe the four panels of the final
+figure, in particular the failure case (in the rehearsal, a sitting query whose top 5 is wrong for both methods).}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{\exdir/figures/qualitative.pdf}
+  \caption{Top-5 results of frozen DINOv2 and the adaptive blend V6 for four queries chosen by fixed rules (success,
+  degraded query, novel activity, failure). Green borders mark results with the query's activity.}
+  \label{fig:qualitative}
+\end{figure*}
+
+%% ===========================================================================================================
+\section{Discussion and Limitations}
+
+\paragraph{What training buys.} On the 15 known activities, any supervised projection of DINOv2 features roughly doubles
+mAP, and the objective matters less than the fact of supervision: SupCon beats CE, but not a linear probe. This matches
+Musgrave et al.'s finding that loss differences shrink under fair comparison~\cite{musgrave2020reality}. The clearer
+benefits of training are robustness to degraded queries, including degradation types not seen in training, and partial
+fine-tuning.
+
+\paragraph{What training costs.} The same specialization that helps known activities hurts unknown ones and makes the
+space crowded for off-topic images. A retrieval system meant for ``any activity'' should not use the head alone.
+Search-time blending fixes this without retraining and without a second index, but a fixed weight cannot serve both
+regimes; the adaptive blend is the better default on HAR. \todo{Revise with the BU101 and Stanford-40 outcome.}
+
+\paragraph{Limitations.} Relevance is the dataset's activity label: an image showing two activities, or an ambiguous
+pose, counts as wrong. The official test set has 10 queries per activity, so per-activity results are noisy; protocol B
+and the bootstrap intervals address this only partly. The external class mapping is a judgement, made by two people
+independently. COCO distractors are easy negatives. We cannot rule out overlap between the test images and DINOv2's or
+CLIP's pretraining data. Fine-tuning is not bit-for-bit reproducible on the GPU. All results use one encoder
+(ViT-S/14).
+
+%% ===========================================================================================================
+\section{Changes Since the Interim Report}
+(1) The degradation suite was calibrated as planned; the calibration made the training types and the noise stronger than
+the proposed starting values (Table~\ref{tab:suite}). (2) The near-duplicate audit removed 9 more training images. (3)
+RQ5 and protocol F were added on Dec 8, before any external data was scored, with their own confirmatory family. (4) The
+novelty-adaptive blend V6 was added as an exploratory variant. (5) The interim report's color-histogram and ResNet-50
+baselines are not rerun; their pilot numbers are in the interim report. \todo{List anything changed after the scoring
+run; it must be labeled post hoc.}
+
+%% ===========================================================================================================
+\section{Conclusion}
+Frozen DINOv2 features retrieve the right activity in about two-thirds of the top five results. A small head trained on
+those features roughly doubles mAP on the activities it was trained for and makes retrieval robust to degraded queries,
+but a linear probe does just as well on clean queries, and the head discards what frozen features know about other
+activities. Blending the two at search time keeps most of both. \todo{Final sentence on RQ5 after the scoring run.}
+
+\paragraph{Reproducibility.} The code, the frozen configurations, the per-query AP files of every run and the results
+record are in the project repository. Its README reproduces every table with one command each, from the dataset archive
+and the committed manifest; a fresh clone regenerated the features, heads, folds and all development and rehearsal tables
+identically. \todo{Add the repository link or say where the code is submitted.}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

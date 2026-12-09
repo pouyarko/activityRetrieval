@@ -68,7 +68,8 @@ def pval(p):
 
 # ============================================================================ tables
 TEX_SUB = {"α": r"$\alpha$", "±": r"$\pm$", "Δ": r"$\Delta$", "≥": r"$\geq$", "≤": r"$\leq$", "×": r"$\times$",
-           "%": r"\%", "&": r"\&", "_": r"\_", "#": r"\#", "<": r"$<$", ">": r"$>$", "−": "--"}
+           "%": r"\%", "&": r"\&", "_": r"\_", "#": r"\#", "<": r"$<$", ">": r"$>$", "−": "--", "–": "--", "√": r"$\surd$", "✓": r"$\checkmark$",
+           "✗": r"$\times$"}
 
 
 def tex(s):
@@ -87,14 +88,21 @@ class Tables:
             w.writerow(header)
             w.writerows(rows)
         align = align or "l" + "r" * (len(header) - 1)
-        lines = [r"\begin{table}[t]", r"\centering", r"\small", rf"\caption{{{tex(caption)}}}", rf"\label{{tab:{key}}}",
-                 rf"\begin{{tabular}}{{{align}}}", r"\toprule", " & ".join(tex(h) for h in header) + r" \\", r"\midrule"]
+        # ACM sigconf is two-column (one column holds ~55 characters at \small): a table up to 60 characters wide stays
+        # in one column, up to 85 is scaled down to the column width, and wider tables span both columns (table*)
+        widths = [max(len(str(r[i])) for r in [header] + [r for r in rows if r != "---"]) for i in range(len(header))]
+        width = sum(widths) + 2 * len(header)
+        env = "table*" if width > 85 else "table"
+        scale = env == "table" and width > 60
+        lines = [rf"\begin{{{env}}}[t]", r"\centering", r"\small", rf"\caption{{{tex(caption)}}}", rf"\label{{tab:{key}}}"]
+        lines += [r"\resizebox{\columnwidth}{!}{%"] if scale else []
+        lines += [rf"\begin{{tabular}}{{{align}}}", r"\toprule", " & ".join(tex(h) for h in header) + r" \\", r"\midrule"]
         for r in rows:
             lines.append(r"\midrule" if r == "---" else " & ".join(tex(c) for c in r) + r" \\")
-        lines += [r"\bottomrule", r"\end{tabular}"]
+        lines += [r"\bottomrule", r"\end{tabular}" + ("}" if scale else "")]
         if note:
             lines.append(rf"\par\smallskip\footnotesize {tex(note)}")
-        lines.append(r"\end{table}")
+        lines.append(rf"\end{{{env}}}")
         (self.dir / f"{key}.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
         md = [f"## {caption}\n", "| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
         md += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows if r != "---"]

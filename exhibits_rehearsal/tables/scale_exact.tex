@@ -3,6 +3,7 @@
 \small
 \caption{Scale (protocol E): exact search over the official gallery plus COCO no-person distractors}
 \label{tab:scale_exact}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrrr}
 \toprule
 Method & mAP, +10k & P@10, +10k & mAP, +50k & P@10, +50k \\
@@ -12,6 +13,6 @@ SupCon-256 & 58.27 & 76.44 & 46.98 & 70.20 \\
 V2 blend $\alpha$ = 0.5 & 60.58 & 76.31 & 53.00 & 72.69 \\
 V6 adaptive blend & 63.64 & 78.82 & 55.05 & 75.73 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \par\smallskip\footnotesize All values in \%. The no-distractor numbers are in the main results table (protocol A).
 \end{table}

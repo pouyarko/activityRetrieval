@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \caption{Scale (protocol E): approximate search with FAISS}
@@ -22,5 +22,5 @@ Distractors & Embedding & Index & Recall@10 & AP@1000 (\%) & Latency (ms/query) 
 +50k & SupCon-256 & HNSW, efSearch 64 & 0.999 & 47.71 & 0.15 & 66.1 \\
 \bottomrule
 \end{tabular}
-\par\smallskip\footnotesize One CPU thread. Recall@10 is the overlap with exact search; AP@1000 scores the top 1,000 results. IVF uses nlist = 4√N. The SupCon-256 index uses the seed-0 head.
-\end{table}
+\par\smallskip\footnotesize One CPU thread. Recall@10 is the overlap with exact search; AP@1000 scores the top 1,000 results. IVF uses nlist = 4$\surd$N. The SupCon-256 index uses the seed-0 head.
+\end{table*}

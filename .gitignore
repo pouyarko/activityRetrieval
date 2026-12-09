@@ -20,3 +20,14 @@ dinov2-source/
 
 # demo gallery cache (python demo.py build)
 demo_cache/
+
+# LaTeX build files (report/)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.pdf
+report/*.synctex.gz
+report/*.fls
+report/*.fdb_latexmk

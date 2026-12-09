@@ -3,6 +3,7 @@
 \small
 \caption{Open-set retrieval (protocol F): mAP (\%) by class group, all images as leave-one-out queries}
 \label{tab:open_set}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrr}
 \toprule
 Method & Novel classes & Overlapping classes & All classes \\
@@ -22,6 +23,6 @@ V4 rank fusion (CE) & 56.04 & 66.76 & 63.27 \\
 V5 hidden layer (CE) & 53.00 & 61.60 & 58.79 \\
 V6 adaptive blend (CE) & 63.40 & 73.67 & 70.33 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \par\smallskip\footnotesize Overlap with the 15 HAR activities was mapped by two people before scoring; ambiguous classes count only in 'all'. Nothing was tuned on external data.
 \end{table}

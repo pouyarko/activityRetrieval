@@ -33,6 +33,7 @@ The project plan, hypotheses and protocols are in [docs/PRD v2.1 (CS533).pdf](do
 | W13/W20 | `final_eval.py` | The single scoring run, protocols A-F (rehearsal by default, `--final` once) |
 | W14 | `make_exhibits.py` | Every report table (CSV + LaTeX) and figure from one scoring run |
 | W12 | `demo.py` | Gradio demo (CPU) |
+| W17 | `report/main.tex` | Final report (ACM sigconf); inputs the exhibit tables and figures |
 
 Committed outputs: manifests (`results/`, `results_w1/`, `results_ext/`), every development result folder
 (`heads_results*/`, `folds_results/`, `adaptive_results/`, `clip_results/`, `finetune_results/`, `index_results/`),
@@ -174,7 +175,17 @@ that pick the qualitative examples. Rehearsal figures carry a "REHEARSAL" stamp.
 | Insertion | `index_bench.py` (`index_results/insertion.csv`) |
 | Qualitative top-5 panels | protocols A, C and F, re-ranked from the cached features |
 
-### 8. Demo
+### 8. Report
+
+```sh
+cd report && pdflatex main && bibtex main && pdflatex main && pdflatex main
+```
+
+`report/main.tex` inputs its tables and figures from `exhibits_rehearsal/` while `inalfalse` is set (draft: pilot numbers
+in orange, open-set section pending) and from `exhibits/` after the scoring run with `inaltrue`. On Overleaf, upload
+`report/` together with the exhibits folder so the relative paths resolve.
+
+### 9. Demo
 
 ```sh
 python demo.py build     # gallery features, once
