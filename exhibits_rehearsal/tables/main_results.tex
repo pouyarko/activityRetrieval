@@ -28,6 +28,9 @@ V3 blend $\alpha$* & 53.93 $\pm$ 0.10 & 75.16 & 71.87 & 39.98 & 51.03 $\pm$ 0.04
 V4 rank fusion & 66.44 $\pm$ 0.10 & 81.42 & 80.53 & 51.40 & 64.12 $\pm$ 0.23 & 48.88 \\
 V5 hidden layer & 63.75 $\pm$ 0.63 & 78.58 & 77.40 & 51.45 & 61.07 $\pm$ 0.44 & 48.35 \\
 V6 adaptive blend & 75.49 $\pm$ 0.20 & 81.16 & 81.60 & 64.55 & 74.13 $\pm$ 0.39 & 62.90 \\
+\midrule
+Frozen DINOv2 + re-ranking & 53.38 & 68.13 & 66.07 & 41.29 & 50.25 & 38.21 \\
+V6 + re-ranking & 78.28 $\pm$ 0.10 & 81.29 & 81.58 & 67.99 & 77.79 $\pm$ 0.48 & 67.75 \\
 \bottomrule
 \end{tabular}
 \par\smallskip\footnotesize All values in \%. $\pm$ is the SD over 3 training seeds (per-query AP is averaged over seeds). Blends V2--V6 use the SupCon-256 head; their CE versions are in main\_results\_ce\_blends.csv.

@@ -3,14 +3,14 @@
 \small
 \caption{Unseen activities (protocol D): mAP (\%) on unseen / seen activities per fold}
 \label{tab:unseen_activities}
-\begin{tabular}{llrrrr}
+\begin{tabular}{llrrrrrr}
 \toprule
-Fold & Unseen activities & Frozen DINOv2 & SupCon-256 & V3 blend $\alpha$* & V6 adaptive blend \\
+Fold & Unseen activities & Frozen DINOv2 & SupCon-256 & V3 blend $\alpha$* & V6 adaptive blend & Frozen DINOv2 + re-ranking & V6 + re-ranking \\
 \midrule
-fold 0 & eating, fighting, running, texting, using laptop & 71.5 / 47.3 & 44.0 / 82.5 & 72.1 / 60.3 & 64.7 / 80.7 \\
-fold 1 & calling, clapping, drinking, hugging, laughing & 54.3 / 54.6 & 31.3 / 82.4 & 54.2 / 66.6 & 50.5 / 79.5 \\
-fold 2 & cycling, dancing, listening to music, sitting, sleeping & 69.1 / 49.2 & 53.7 / 83.9 & 70.7 / 61.2 & 62.7 / 82.6 \\
-pooled & all 15 (each when unseen) & 64.9 & 43.0 & 65.7 & 59.3 \\
+fold 0 & eating, fighting, running, texting, using laptop & 71.5 / 47.3 & 44.0 / 82.5 & 72.1 / 60.3 & 64.7 / 80.7 & 84.5 / 57.8 & 72.3 / 84.3 \\
+fold 1 & calling, clapping, drinking, hugging, laughing & 54.3 / 54.6 & 31.3 / 82.4 & 54.2 / 66.6 & 50.5 / 79.5 & 68.0 / 66.4 & 60.5 / 83.7 \\
+fold 2 & cycling, dancing, listening to music, sitting, sleeping & 69.1 / 49.2 & 53.7 / 83.9 & 70.7 / 61.2 & 62.7 / 82.6 & 81.1 / 61.5 & 69.4 / 84.8 \\
+pooled & all 15 (each when unseen) & 64.9 & 43.0 & 65.7 & 59.3 & 77.9 & 67.4 \\
 \bottomrule
 \end{tabular}
 \par\smallskip\footnotesize Heads and $\alpha$* are trained or chosen on the 10 seen activities of each fold only.

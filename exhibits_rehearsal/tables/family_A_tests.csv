@@ -9,3 +9,4 @@ H3 (B),SupCon-256 vs. Linear probe,-1.08,"[-1.73, -0.42]",0.002,yes
 H4 (A),SupCon-128 / SupCon-512 mAP ratio,1.006,"[0.997, 1.015]",,passes
 H8 (A),V2 blend vs. SupCon-256 head (non-inferiority),-8.05,"[-9.21, -6.93]",,fails
 exploratory,Fine-tuned vs. SupCon-256 head,+6.79,"[+4.56, +9.16]",< 0.001,
+exploratory,V6 + re-ranking vs. SupCon-256 head,+1.35,"[+0.46, +2.32]",0.010,

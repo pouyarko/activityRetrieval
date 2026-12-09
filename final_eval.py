@@ -197,6 +197,27 @@ def simple(embed, space="dino"):
     return lambda Q, G: osr.cos(embed(Q[space]), embed(G[space]))
 
 
+def rerank_scorer(rep_fn):
+    """Exploratory (added Dec 9, chosen on HAR development data only): k-reciprocal re-ranking on top of a pool
+    representation rep_fn(dino features) -> osr.Rep. Leave-one-out calls (Q carries "_rows") use the gallery as the
+    pool and reuse its neighbour structure across chunks; otherwise the pool is queries + gallery."""
+    cache = {}
+
+    def f(Q, G):
+        if "_rows" in Q:
+            key = (id(G["dino"]), len(G["dino"]))
+            if key not in cache:
+                cache.clear()
+                rep = rep_fn(G["dino"])
+                cache[key] = (rep, osr.rerank_state(rep))
+            rep, state = cache[key]
+            return osr.rerank_scores(state, rep, np.asarray(Q["_rows"]), np.arange(len(G["dino"])))
+        x = np.concatenate([Q["dino"], G["dino"]])
+        rep, nq = rep_fn(x), len(Q["dino"])
+        return osr.rerank_scores(osr.rerank_state(rep), rep, np.arange(nq), np.arange(nq, len(x)))
+    return f
+
+
 class Blender:
     """Calibration for one head: sigma_h, sigma_f (HAR fit images), centroids and V6 threshold."""
 
@@ -231,6 +252,14 @@ class Blender:
             aq = osr.adaptive_alpha(osr.familiarity(hq, self.cents), self.thr, self.v6["alpha_hi"], self.v6["alpha_lo"])
             return osr.adaptive_scores(hq, Q["dino"], self.head(G["dino"]), G["dino"], aq, self.s_h, self.s_f)
         return f
+
+    def rerank_adaptive(self):
+        """V6 + k-reciprocal re-ranking (exploratory)."""
+        def rep_fn(x):
+            h = self.head(x)
+            a = osr.adaptive_alpha(osr.familiarity(h, self.cents), self.thr, self.v6["alpha_hi"], self.v6["alpha_lo"])
+            return osr.rep_adaptive(h, x, a, self.s_h, self.s_f)
+        return rerank_scorer(rep_fn)
 
     def variants(self, tag):
         return {f"V2_blend05{tag}": self.fixed(osr.ALPHA_FIXED), f"V3_blendstar{tag}": self.fixed(self.alpha_star),
@@ -401,7 +430,9 @@ def main():
         for b in blenders[t]:
             for n, sc in b.variants(tagv).items():
                 methods.setdefault(n, []).append(sc)
-    summary["config"] = {"cheap_projection_for_H3": cheap, "alpha_star": fstar, "v6": v6,
+    methods["frozen_rerank"] = [rerank_scorer(osr.rep_cos)]
+    methods["V6_adaptive_rerank"] = [b.rerank_adaptive() for b in blenders["supcon"]]
+    summary["config"] = {"rerank": {"k1": osr.RR_K1, "k2": osr.RR_K2, "lambda": osr.RR_LAMBDA, "status": "exploratory"},"cheap_projection_for_H3": cheap, "alpha_star": fstar, "v6": v6,
                          "sigmas": {t: [(b.s_h, b.s_f) for b in blenders[t]] for t in blenders}}
 
     def report(protocol, res, seed_maps, st, keys=("AP", "P@5", "P@10", "MAP@R")):
@@ -426,6 +457,7 @@ def main():
                  "exploratory": {f"{n}_vs_frozen": st.paired(ap[n], ap["frozen"]) for n in ap if n != "frozen"}}
         if "finetune_256" in ap:
             tests["exploratory"]["finetune256_vs_supcon256"] = st.paired(ap["finetune_256"], ap["supcon_256"])
+        tests["exploratory"]["V6_adaptive_rerank_vs_supcon256"] = st.paired(ap["V6_adaptive_rerank"], ap["supcon_256"])
         tests["H4_supcon128_over_512"]["passes"] = tests["H4_supcon128_over_512"]["ci95"][0] >= 0.95
         summary["protocols"]["A"]["tests"] = tests
         summary["protocols"]["A"]["per_activity_AP"] = {n: {c: float(a[ql == i].mean()) for i, c in enumerate(classes)} for n, a in ap.items()}
@@ -449,7 +481,8 @@ def main():
     # ---------------------------------------------------------------- protocol C (degraded queries)
     if "C" not in args.skip:
         cm = {k: methods[k] for k in ("frozen", "clip_vitb16", "linear_probe", "lda", "ce_256", "supcon_256",
-                                      "supcon_blur_256", "robust_256", "V2_blend05", "V6_adaptive", "finetune_256")
+                                      "supcon_blur_256", "robust_256", "V2_blend05", "V6_adaptive", "finetune_256",
+                                      "frozen_rerank", "V6_adaptive_rerank")
               if k in methods}
         groups = {"train": [c for c in QUERY_CONDS if c.rsplit("_s", 1)[0] in degrade.TRAIN_TYPES],
                   "held_out": [c for c in QUERY_CONDS if c.rsplit("_s", 1)[0] in degrade.HELD_OUT_TYPES]}
@@ -495,6 +528,9 @@ def main():
                         bl = Blender(h, f_fit[fm], d["fit_labels"][fm], fstar[n], v6[t])
                         for vn, sc in bl.variants("" if t == "supcon" else "_ce").items():
                             md.setdefault(vn, []).append(sc)
+                        if t == "supcon":
+                            md.setdefault("V6_adaptive_rerank", []).append(bl.rerank_adaptive())
+            md["frozen_rerank"] = [rerank_scorer(osr.rep_cos)]
             summary["protocols"]["D"]["folds"][f"fold{k}"] = {"unseen_classes": [classes[c] for c in unseen]}
             for sub, cls in (("unseen", unseen), ("seen", seen)):
                 qm, gm = np.isin(ql, cls), np.isin(gl, cls)
@@ -520,7 +556,7 @@ def main():
         from index_bench import ap_at_k, build, latency, nbytes, recall10
         faiss.omp_set_num_threads(1)
         dist = np.load(COCO_FEATURES)["x"]
-        em = {k: methods[k] for k in ("frozen", "supcon_256", "V2_blend05", "V6_adaptive")}
+        em = {k: methods[k] for k in ("frozen", "supcon_256", "V2_blend05", "V6_adaptive", "frozen_rerank", "V6_adaptive_rerank")}
         summary["protocols"]["E"] = {"exact": {}, "index": []}
         for n_d in (10_000, 50_000):
             GE = {"dino": np.concatenate([gd, dist[:n_d]])}
@@ -577,6 +613,8 @@ def main():
                 for b in blenders[t]:
                     for n, sc in b.variants(tagv).items():
                         mf.setdefault(n, []).append(sc)
+            mf["V0_frozen_rerank"] = [rerank_scorer(osr.rep_cos)]
+            mf["V6_adaptive_rerank"] = [b.rerank_adaptive() for b in blenders["supcon"]]
             if args.final:
                 mf["clip_vitb16"] = methods["clip_vitb16"]
             X = {"dino": sdat["dino"], "clip": sdat["clip"]}

@@ -1,4 +1,4 @@
-# Exhibits (rehearsal run, commit 283f5b7, from final_rehearsal/)
+# Exhibits (rehearsal run, commit 1229ebb, from final_rehearsal/)
 
 Tables: tables.md (all), tables/*.tex and *.csv. Figures: figures/*.pdf and *.png.
 

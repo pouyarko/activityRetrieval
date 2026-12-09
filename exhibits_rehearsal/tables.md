@@ -1,4 +1,4 @@
-# Tables (rehearsal run, commit 283f5b7, from final_rehearsal/)
+# Tables (rehearsal run, commit 1229ebb, from final_rehearsal/)
 
 ## Data partitions after both near-duplicate audits
 
@@ -37,6 +37,8 @@ External copies were confirmed by eye (pHash ≤ 8 or DINOv2 cosine ≥ 0.95). B
 | V4 rank fusion | 66.44 ± 0.10 | 81.42 | 80.53 | 51.40 | 64.12 ± 0.23 | 48.88 |
 | V5 hidden layer | 63.75 ± 0.63 | 78.58 | 77.40 | 51.45 | 61.07 ± 0.44 | 48.35 |
 | V6 adaptive blend | 75.49 ± 0.20 | 81.16 | 81.60 | 64.55 | 74.13 ± 0.39 | 62.90 |
+| Frozen DINOv2 + re-ranking | 53.38 | 68.13 | 66.07 | 41.29 | 50.25 | 38.21 |
+| V6 + re-ranking | 78.28 ± 0.10 | 81.29 | 81.58 | 67.99 | 77.79 ± 0.48 | 67.75 |
 
 All values in %. ± is the SD over 3 training seeds (per-query AP is averaged over seeds). Blends V2–V6 use the SupCon-256 head; their CE versions are in main_results_ce_blends.csv.
 
@@ -63,6 +65,7 @@ All values in %. ± is the SD over 3 training seeds (per-query AP is averaged ov
 | H4 (A) | SupCon-128 / SupCon-512 mAP ratio | 1.006 | [0.997, 1.015] |  | passes |
 | H8 (A) | V2 blend vs. SupCon-256 head (non-inferiority) | -8.05 | [-9.21, -6.93] |  | fails |
 | exploratory | Fine-tuned vs. SupCon-256 head | +6.79 | [+4.56, +9.16] | < 0.001 |  |
+| exploratory | V6 + re-ranking vs. SupCon-256 head | +1.35 | [+0.46, +2.32] | 0.010 |  |
 
 Δ is the paired mAP difference in percentage points; 95% CI from a class-stratified bootstrap; p from a paired sign-flip test. H4 passes if the ratio's 95% lower bound is ≥ 0.95; H8 if the 90% lower bound is > −1 pp.
 
@@ -81,6 +84,8 @@ All values in %. ± is the SD over 3 training seeds (per-query AP is averaged ov
 | Fine-tuned SupCon-256 | 83.72 | 71.29 | 69.38 |
 | V2 blend α = 0.5 | 68.89 | 58.54 | 57.66 |
 | V6 adaptive blend | 75.49 | 63.80 | 62.73 |
+| Frozen DINOv2 + re-ranking | 53.38 | 43.15 | 41.93 |
+| V6 + re-ranking | 78.28 | 67.32 | 66.36 |
 
 ## Robustness tests (protocol C)
 
@@ -94,12 +99,12 @@ H5b passes if the 90% lower bound of Δ is > −1 pp.
 
 ## Unseen activities (protocol D): mAP (%) on unseen / seen activities per fold
 
-| Fold | Unseen activities | Frozen DINOv2 | SupCon-256 | V3 blend α* | V6 adaptive blend |
-|---|---|---|---|---|---|
-| fold 0 | eating, fighting, running, texting, using laptop | 71.5 / 47.3 | 44.0 / 82.5 | 72.1 / 60.3 | 64.7 / 80.7 |
-| fold 1 | calling, clapping, drinking, hugging, laughing | 54.3 / 54.6 | 31.3 / 82.4 | 54.2 / 66.6 | 50.5 / 79.5 |
-| fold 2 | cycling, dancing, listening to music, sitting, sleeping | 69.1 / 49.2 | 53.7 / 83.9 | 70.7 / 61.2 | 62.7 / 82.6 |
-| pooled | all 15 (each when unseen) | 64.9 | 43.0 | 65.7 | 59.3 |
+| Fold | Unseen activities | Frozen DINOv2 | SupCon-256 | V3 blend α* | V6 adaptive blend | Frozen DINOv2 + re-ranking | V6 + re-ranking |
+|---|---|---|---|---|---|---|---|
+| fold 0 | eating, fighting, running, texting, using laptop | 71.5 / 47.3 | 44.0 / 82.5 | 72.1 / 60.3 | 64.7 / 80.7 | 84.5 / 57.8 | 72.3 / 84.3 |
+| fold 1 | calling, clapping, drinking, hugging, laughing | 54.3 / 54.6 | 31.3 / 82.4 | 54.2 / 66.6 | 50.5 / 79.5 | 68.0 / 66.4 | 60.5 / 83.7 |
+| fold 2 | cycling, dancing, listening to music, sitting, sleeping | 69.1 / 49.2 | 53.7 / 83.9 | 70.7 / 61.2 | 62.7 / 82.6 | 81.1 / 61.5 | 69.4 / 84.8 |
+| pooled | all 15 (each when unseen) | 64.9 | 43.0 | 65.7 | 59.3 | 77.9 | 67.4 |
 
 Heads and α* are trained or chosen on the 10 seen activities of each fold only.
 
@@ -115,6 +120,8 @@ Heads and α* are trained or chosen on the 10 seen activities of each fold only.
 | V4 rank fusion | 57.15 | 67.99 | 64.46 |
 | V5 hidden layer | 54.36 | 65.76 | 62.04 |
 | V6 adaptive blend | 67.11 | 77.66 | 74.22 |
+| V0 frozen + re-ranking | 42.12 | 54.70 | 50.60 |
+| V6 + re-ranking | 72.76 | 80.06 | 77.68 |
 | V1 SupCon-256 head (CE) | 64.69 | 74.95 | 71.61 |
 | V2 blend α = 0.5 (CE) | 57.51 | 68.43 | 64.87 |
 | V3 blend α* (CE) | 43.33 | 54.64 | 50.95 |
@@ -132,6 +139,8 @@ Overlap with the 15 HAR activities was mapped by two people before scoring; ambi
 | H7 (Stand-in (HAR validation), exploratory) | V2 vs. V0 frozen, all classes | +25.99 | [+25.17, +26.80] | < 0.001 | passes |
 | exploratory (Stand-in (HAR validation)) | V6 vs. V1 head, novel classes | -1.33 | [-1.65, -1.01] | < 0.001 |  |
 | exploratory (Stand-in (HAR validation)) | V6 vs. V0 frozen, all classes | +33.31 | [+32.24, +34.36] | < 0.001 |  |
+| exploratory (Stand-in (HAR validation)) | V6 + re-ranking vs. V1 head, novel classes | +4.33 | [+3.65, +5.06] | < 0.001 |  |
+| exploratory (Stand-in (HAR validation)) | V6 + re-ranking vs. V0 frozen, all classes | +36.76 | [+35.63, +37.88] | < 0.001 |  |
 | H8 (HAR, protocol A) | V2 vs. V1 head, non-inferiority | -8.05 | [-9.21, -6.93] |  | fails |
 
 H6 and H7 pass if p (Holm) < 0.05 and Δ ≥ 1 pp. H8 passes if the 90% lower bound of Δ is > −1 pp.
@@ -144,6 +153,8 @@ H6 and H7 pass if p (Holm) < 0.05 and Δ ≥ 1 pp. H8 passes if the 90% lower bo
 | SupCon-256 | 58.27 | 76.44 | 46.98 | 70.20 |
 | V2 blend α = 0.5 | 60.58 | 76.31 | 53.00 | 72.69 |
 | V6 adaptive blend | 63.64 | 78.82 | 55.05 | 75.73 |
+| Frozen DINOv2 + re-ranking | 50.84 | 64.47 | 47.06 | 60.87 |
+| V6 + re-ranking | 72.32 | 79.58 | 69.71 | 78.60 |
 
 All values in %. The no-distractor numbers are in the main results table (protocol A).
 
@@ -151,17 +162,17 @@ All values in %. The no-distractor numbers are in the main results table (protoc
 
 | Distractors | Embedding | Index | Recall@10 | AP@1000 (%) | Latency (ms/query) | Memory (MB) |
 |---|---|---|---|---|---|---|
-| +10k | Frozen DINOv2 | flat | 1.000 | 37.26 | 1.14 | 16.9 |
-| +10k | Frozen DINOv2 | IVF, nprobe 16 | 0.991 | 37.03 | 0.08 | 17.6 |
-| +10k | Frozen DINOv2 | HNSW, efSearch 64 | 0.995 | 37.99 | 0.13 | 19.9 |
-| +10k | SupCon-256 | flat | 1.000 | 58.50 | 0.74 | 11.3 |
-| +10k | SupCon-256 | IVF, nprobe 16 | 0.989 | 57.82 | 0.05 | 11.8 |
-| +10k | SupCon-256 | HNSW, efSearch 64 | 1.000 | 58.53 | 0.10 | 14.2 |
-| +50k | Frozen DINOv2 | flat | 1.000 | 32.10 | 6.23 | 78.3 |
-| +50k | Frozen DINOv2 | IVF, nprobe 16 | 0.981 | 32.41 | 0.20 | 80.1 |
-| +50k | Frozen DINOv2 | HNSW, efSearch 64 | 0.967 | 32.55 | 0.23 | 92.2 |
-| +50k | SupCon-256 | flat | 1.000 | 47.29 | 4.99 | 52.2 |
-| +50k | SupCon-256 | IVF, nprobe 16 | 0.983 | 46.94 | 0.13 | 53.6 |
+| +10k | Frozen DINOv2 | flat | 1.000 | 37.26 | 1.12 | 16.9 |
+| +10k | Frozen DINOv2 | IVF, nprobe 16 | 0.991 | 37.03 | 0.07 | 17.6 |
+| +10k | Frozen DINOv2 | HNSW, efSearch 64 | 0.995 | 37.99 | 0.12 | 19.9 |
+| +10k | SupCon-256 | flat | 1.000 | 58.50 | 0.59 | 11.3 |
+| +10k | SupCon-256 | IVF, nprobe 16 | 0.989 | 57.82 | 0.06 | 11.8 |
+| +10k | SupCon-256 | HNSW, efSearch 64 | 1.000 | 58.53 | 0.11 | 14.2 |
+| +50k | Frozen DINOv2 | flat | 1.000 | 32.10 | 5.34 | 78.3 |
+| +50k | Frozen DINOv2 | IVF, nprobe 16 | 0.981 | 32.41 | 0.18 | 80.1 |
+| +50k | Frozen DINOv2 | HNSW, efSearch 64 | 0.967 | 32.55 | 0.19 | 92.2 |
+| +50k | SupCon-256 | flat | 1.000 | 47.29 | 3.99 | 52.2 |
+| +50k | SupCon-256 | IVF, nprobe 16 | 0.983 | 46.94 | 0.12 | 53.6 |
 | +50k | SupCon-256 | HNSW, efSearch 64 | 0.999 | 47.71 | 0.15 | 66.1 |
 
 One CPU thread. Recall@10 is the overlap with exact search; AP@1000 scores the top 1,000 results. IVF uses nlist = 4√N. The SupCon-256 index uses the seed-0 head.

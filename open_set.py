@@ -99,3 +99,101 @@ def adaptive_scores(hq, fq, hg, fg, alpha_q, sigma_h, sigma_f):
     """Per-query blended scores; equals <[a h(q)/s_h ; (1-a) f(q)/s_f], [h(x) ; f(x)]>, so one index suffices."""
     a = np.asarray(alpha_q, dtype=np.float64)[:, None]
     return a * cos(hq, hg) / sigma_h + (1 - a) * cos(fq, fg) / sigma_f
+
+
+# ---- k-reciprocal re-ranking (Zhong et al., CVPR 2017), sparse, on any pool representation (Dec 9 additions)
+# Settings chosen once on HAR reserved validation (leave-one-out, frozen DINOv2) by rerank_blends.py, then fixed.
+RR_K1, RR_K2, RR_LAMBDA = 50, 10, 0.1
+
+
+class Rep:
+    """Pool representation: score(i, j) = <Q[i], G[j]> / selfn[i] (cosine-like, score(i, i) = 1)."""
+
+    def __init__(self, Q, G, selfn=None):
+        self.Q, self.G = np.ascontiguousarray(Q, np.float32), np.ascontiguousarray(G, np.float32)
+        self.selfn = np.ones(len(Q), np.float32) if selfn is None else np.asarray(selfn, np.float32)
+
+    def scores(self, qi, gi):
+        return (self.Q[qi] @ self.G[gi].T) / self.selfn[qi, None]
+
+
+def rep_cos(x):
+    x = l2n(x)
+    return Rep(x, x)
+
+
+def rep_blend(h, f, alpha, sigma_h, sigma_f):
+    return rep_cos(blend(h, f, alpha, sigma_h, sigma_f))
+
+
+def rep_adaptive(h, f, alpha, sigma_h, sigma_f):
+    """V6 with a per-item alpha on the query side (the pool's own items act as queries for its neighbour graph)."""
+    h, f = l2n(h), l2n(f)
+    a = np.asarray(alpha, np.float64)[:, None]
+    Q = np.concatenate([a * h / sigma_h, (1 - a) * f / sigma_f], 1)
+    return Rep(Q, np.concatenate([h, f], 1), a[:, 0] / sigma_h + (1 - a[:, 0]) / sigma_f)
+
+
+def _knn(rep, K, device=None):
+    import torch
+    device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    G = torch.as_tensor(rep.G, device=device)
+    out = []
+    for a in range(0, len(rep.Q), 2048):
+        s = (torch.as_tensor(rep.Q[a:a + 2048], device=device) @ G.T) / torch.as_tensor(rep.selfn[a:a + 2048, None], device=device)
+        out.append(torch.topk(s, K, dim=1).indices.cpu().numpy())
+    return np.concatenate(out)
+
+
+def _reciprocal(nbr, k):
+    n = len(nbr)
+    rows = np.repeat(np.arange(n, dtype=np.int64), k + 1)
+    cols = nbr[:, :k + 1].astype(np.int64).ravel()
+    ok = np.isin(cols * n + rows, rows * n + cols)
+    out = [[] for _ in range(n)]
+    for r, c in zip(rows[ok], cols[ok]):
+        out[r].append(c)
+    return [np.array(o, dtype=np.int64) for o in out]
+
+
+def rerank_state(rep, k1=RR_K1, k2=RR_K2, device=None):
+    """Sparse k-reciprocal encodings V (after local query expansion over k2 neighbours) for every pool item."""
+    import scipy.sparse as sp
+    n = len(rep.Q)
+    nbr = _knn(rep, k1 + 1, device)
+    R = _reciprocal(nbr, k1)
+    Rh = [set(r.tolist()) for r in _reciprocal(nbr, int(round(k1 / 2)))]
+    rows, cols, vals = [], [], []
+    for i in range(n):
+        Ri = set(R[i].tolist())
+        exp = set(Ri)
+        for c in R[i]:
+            if len(Rh[c] & Ri) > 2 / 3 * len(Rh[c]):
+                exp |= Rh[c]
+        e = np.fromiter(exp, dtype=np.int64)
+        w = np.exp(-np.clip(2 - 2 * (rep.Q[i] @ rep.G[e].T) / rep.selfn[i], 0, None))
+        rows.append(np.full(len(e), i))
+        cols.append(e)
+        vals.append(w / w.sum())
+    V = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n))
+    if k2 > 1:
+        A = sp.csr_matrix((np.full(n * k2, 1.0 / k2), (np.repeat(np.arange(n), k2), nbr[:, :k2].ravel())), shape=(n, n))
+        V = (A @ V).tocsr()
+    return V, V.T.tocsr()
+
+
+def rerank_scores(state, rep, qi, gi, lam=RR_LAMBDA):
+    """Re-ranked scores (higher = closer) of pool items qi against pool items gi."""
+    V, VT = state
+    gpos = -np.ones(V.shape[0], dtype=np.int64)
+    gpos[gi] = np.arange(len(gi))
+    inter = np.zeros((len(qi), len(gi)), dtype=np.float32)
+    for a, q in enumerate(qi):
+        lo, hi = V.indptr[q], V.indptr[q + 1]
+        for col, vq in zip(V.indices[lo:hi], V.data[lo:hi]):
+            r_idx, r_val = VT.indices[VT.indptr[col]:VT.indptr[col + 1]], VT.data[VT.indptr[col]:VT.indptr[col + 1]]
+            m = gpos[r_idx] >= 0
+            np.add.at(inter[a], gpos[r_idx[m]], np.minimum(r_val[m], vq))
+    jac = 1 - inter / (2 - inter)
+    dist = np.clip(2 - 2 * rep.scores(qi, gi), 0, None)
+    return -((1 - lam) * jac + lam * dist)

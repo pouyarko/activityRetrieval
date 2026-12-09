@@ -43,6 +43,8 @@ NAMES = {
     "V1_head": "V1 SupCon-256 head", "V1_head_ce": "V1 CE-256 head",
     "V2_blend05": "V2 blend α = 0.5", "V3_blendstar": "V3 blend α*", "V4_rrf": "V4 rank fusion",
     "V5_hidden": "V5 hidden layer", "V6_adaptive": "V6 adaptive blend",
+    "frozen_rerank": "Frozen DINOv2 + re-ranking", "V0_frozen_rerank": "V0 frozen + re-ranking",
+    "V6_adaptive_rerank": "V6 + re-ranking",
 }
 TYPE_NAMES = {"gaussian_blur": "Gaussian blur", "jpeg": "JPEG", "low_light": "Low light",
               "motion_blur": "Motion blur", "gaussian_noise": "Gaussian noise", "low_resolution": "Low resolution"}
@@ -160,7 +162,8 @@ def map_pm(e):
 
 MAIN_ORDER = ["frozen", "clip_vitb16", "pca_white", "lda", "linear_probe", "---",
               "ce_128", "ce_256", "ce_512", "supcon_128", "supcon_256", "supcon_512", "supcon_blur_256", "robust_256",
-              "finetune_256", "---", "V2_blend05", "V3_blendstar", "V4_rrf", "V5_hidden", "V6_adaptive"]
+              "finetune_256", "---", "V2_blend05", "V3_blendstar", "V4_rrf", "V5_hidden", "V6_adaptive",
+              "---", "frozen_rerank", "V6_adaptive_rerank"]
 
 
 # ============================================================================ exhibits
@@ -237,6 +240,9 @@ def ex_main(T, S, args):
     ft = tA["exploratory"].get("finetune256_vs_supcon256")
     if ft:
         rows.append(["exploratory", "Fine-tuned vs. SupCon-256 head", f"{ft['delta_pp']:+.2f}", ci(ft), pval(ft["p"]), ""])
+    rr = tA["exploratory"].get("V6_adaptive_rerank_vs_supcon256")
+    if rr:
+        rows.append(["exploratory", "V6 + re-ranking vs. SupCon-256 head", f"{rr['delta_pp']:+.2f}", ci(rr), pval(rr["p"]), ""])
     T.add("family_A_tests", "Family A tests (Holm-corrected within each protocol) and H4, H8",
           ["Test", "Comparison", "Δ (pp)", "95% CI", "p (Holm)", "Significant / outcome"], rows,
           note="Δ is the paired mAP difference in percentage points; 95% CI from a class-stratified bootstrap; p from a "
@@ -295,7 +301,7 @@ def ex_robustness(T, Fg, S, args):
     # summary table
     rows = []
     for m in ("frozen", "clip_vitb16", "linear_probe", "lda", "ce_256", "supcon_256", "supcon_blur_256", "robust_256",
-              "finetune_256", "V2_blend05", "V6_adaptive"):
+              "finetune_256", "V2_blend05", "V6_adaptive", "frozen_rerank", "V6_adaptive_rerank"):
         if m in C["mAP_train_types"]:
             rows.append([name(m), pct(by["clean"][m]), pct(C["mAP_train_types"][m]), pct(C["mAP_held_out_types"][m])])
     T.add("robustness_summary", "Robustness (protocol C): mAP on clean queries and averaged over the 9 training-type "
@@ -315,7 +321,8 @@ def ex_unseen(T, Fg, S, args):
     plt = Fg.plt
     D = S["protocols"]["D"]
     folds = sorted(D["folds"])
-    show = [m for m in ("supcon_256", "V3_blendstar", "V6_adaptive") if m in D["folds"][folds[0]]["unseen"]]
+    show = [m for m in ("supcon_256", "V3_blendstar", "V6_adaptive", "frozen_rerank", "V6_adaptive_rerank")
+            if m in D["folds"][folds[0]]["unseen"]]
     fig, axes = plt.subplots(1, len(show), figsize=(2.35 * len(show), 2.5), sharey=True)
     x = np.arange(len(folds))
     for ax, m in zip(np.atleast_1d(axes), show):
@@ -361,7 +368,7 @@ DS_NAME = {"bu101": "BU101", "stanford40": "Stanford-40", "standin_har_val": "St
 def ex_openset(T, S, args):
     F = S["protocols"]["F"]
     order = ["V0_frozen", "clip_vitb16", "V1_head", "V2_blend05", "V3_blendstar", "V4_rrf", "V5_hidden", "V6_adaptive",
-             "V1_head_ce", "V2_blend05_ce", "V3_blendstar_ce", "V4_rrf_ce", "V5_hidden_ce", "V6_adaptive_ce"]
+             "V0_frozen_rerank", "V6_adaptive_rerank", "V1_head_ce", "V2_blend05_ce", "V3_blendstar_ce", "V4_rrf_ce", "V5_hidden_ce", "V6_adaptive_ce"]
     rows = []
     groups = ("novel", "overlapping", "all")
     for ds in F:
@@ -385,7 +392,9 @@ def ex_openset(T, S, args):
             hyp, desc = k.split("_")[0], {"H6": "V2 vs. V1 head, novel classes", "H7": "V2 vs. V0 frozen, all classes"}[k.split("_")[0]]
             rows.append([f"{hyp} ({DS_NAME.get(ds, ds)}, {kind})", desc, f"{t['delta_pp']:+.2f}", ci(t), pval(t["p_holm"]),
                          "passes" if t["passes"] else "fails"])
-        for k, lab in (("V6_adaptive_vs_V1_novel", "V6 vs. V1 head, novel classes"), ("V6_adaptive_vs_V0_all", "V6 vs. V0 frozen, all classes")):
+        for k, lab in (("V6_adaptive_vs_V1_novel", "V6 vs. V1 head, novel classes"), ("V6_adaptive_vs_V0_all", "V6 vs. V0 frozen, all classes"),
+                       ("V6_adaptive_rerank_vs_V1_novel", "V6 + re-ranking vs. V1 head, novel classes"),
+                       ("V6_adaptive_rerank_vs_V0_all", "V6 + re-ranking vs. V0 frozen, all classes")):
             t = F[ds]["exploratory"].get(k)
             if t:
                 rows.append([f"exploratory ({DS_NAME.get(ds, ds)})", lab, f"{t['delta_pp']:+.2f}", ci(t), pval(t["p"]), ""])
