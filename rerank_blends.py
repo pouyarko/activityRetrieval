@@ -1,9 +1,9 @@
 """k-reciprocal re-ranking on top of the blends (protocol D folds) and at gallery scale (COCO distractors).
 HAR development data only (pilot split, reserved validation); the official sets and BU101 / Stanford-40 are not read.
 
-Re-ranking is a sparse k-reciprocal re-ranking (Zhong et al. 2017) that only needs each image's top neighbours, so it
-runs on a 51,140-image pool. It works on any score of the form <q_i, g_j> / self_i: cosine for frozen features and
-heads, the alpha blend (one concatenated vector), and V6, whose query side carries a per-image alpha. Its settings
+Re-ranking is the sparse k-reciprocal re-ranking (Zhong et al. 2017) in open_set.py, which only needs each image's
+top neighbours, so it runs on a 51,140-image pool. It works on any score of the form <q_i, g_j> / self_i: cosine for
+frozen features and heads, the alpha blend (one concatenated vector), and V6, whose query side carries a per-image alpha. Its settings
 (k1, k2, lambda) are chosen once on the reserved validation images (leave-one-out, frozen DINOv2) and then fixed.
 
 Part 1 (protocol D): fold heads (SupCon-256, seeds 0-2) trained on 10 activities. Methods: frozen, head (V1),
@@ -21,115 +21,24 @@ import time
 from pathlib import Path
 
 import numpy as np
-import scipy.sparse as sp
 
 import open_set as osr
 from folds import fold_groups
-from run_heads import SEEDS, Stats, l2n, load
+from run_heads import SEEDS, Stats, load
 
 V6 = {"alpha_hi": 0.8, "alpha_lo": 0.4, "pct": 0.1}
 ALPHA_STAR = 0.2
 
 
-# ============================================================================ representations
-class Rep:
-    """Pool representation: score(i, j) = <Q[i], G[j]> / selfn[i] (cosine-like, self = 1)."""
-
-    def __init__(self, Q, G, selfn=None):
-        self.Q, self.G = np.ascontiguousarray(Q, np.float32), np.ascontiguousarray(G, np.float32)
-        self.selfn = np.ones(len(Q), np.float32) if selfn is None else selfn.astype(np.float32)
-
-    def take(self, idx):
-        return Rep(self.Q[idx], self.G[idx], self.selfn[idx])
-
-    def scores(self, qi, gi):
-        return (self.Q[qi] @ self.G[gi].T) / self.selfn[qi, None]
-
-
-def rep_cos(x):
-    x = l2n(x)
-    return Rep(x, x)
-
-
-def rep_blend(h, f, alpha, s_h, s_f):
-    return rep_cos(osr.blend(h, f, alpha, s_h, s_f))
-
-
-def rep_v6(h, f, alpha, s_h, s_f):
-    h, f = l2n(h), l2n(f)
-    a = alpha[:, None]
-    Q = np.concatenate([a * h / s_h, (1 - a) * f / s_f], 1)
-    G = np.concatenate([h, f], 1)
-    return Rep(Q, G, alpha / s_h + (1 - alpha) / s_f)
-
-
-# ============================================================================ sparse k-reciprocal re-ranking
-def knn(rep, K, device):
-    """Top-K neighbours (self included) of every pool item, by chunked GPU matmul."""
-    import torch
-    G = torch.as_tensor(rep.G, device=device)
-    out_i, out_s = [], []
-    for a in range(0, len(rep.Q), 2048):
-        q = torch.as_tensor(rep.Q[a:a + 2048], device=device)
-        s = (q @ G.T) / torch.as_tensor(rep.selfn[a:a + 2048, None], device=device)
-        v, i = torch.topk(s, K, dim=1)
-        out_i.append(i.cpu().numpy())
-        out_s.append(v.cpu().numpy())
-    return np.concatenate(out_i), np.concatenate(out_s)
-
-
-def reciprocal_sets(nbr, k):
-    n = len(nbr)
-    rows = np.repeat(np.arange(n, dtype=np.int64), k + 1)
-    cols = nbr[:, :k + 1].astype(np.int64).ravel()
-    keys = rows * n + cols
-    ok = np.isin(cols * n + rows, keys)
-    out = [[] for _ in range(n)]
-    for r, c in zip(rows[ok], cols[ok]):
-        out[r].append(c)
-    return [np.array(o, dtype=np.int64) for o in out]
+# ============================================================================ re-ranking (shared with final_eval.py)
+# Representations and the sparse k-reciprocal re-ranking live in open_set.py (Rep, rep_cos, rep_blend, rep_adaptive,
+# rerank_state, rerank_scores); this script only tunes k1, k2 and lambda, whose chosen values are fixed there as RR_*.
+rep_cos, rep_blend, rep_v6 = osr.rep_cos, osr.rep_blend, osr.rep_adaptive
 
 
 def rerank(rep, qi, gi, k1, k2, lam, device):
-    """Final scores (higher = closer) for pool queries qi against pool gallery gi; self excluded by the caller."""
-    n = len(rep.Q)
-    nbr, _ = knn(rep, k1 + 1, device)
-    R = reciprocal_sets(nbr, k1)
-    Rh = reciprocal_sets(nbr, int(round(k1 / 2)))
-    Rh_sets = [set(r.tolist()) for r in Rh]
-    rows, cols, vals = [], [], []
-    for i in range(n):
-        Ri = R[i]
-        Ri_set = set(Ri.tolist())
-        exp = set(Ri_set)
-        for c in Ri:
-            hc = Rh_sets[c]
-            if len(hc & Ri_set) > 2 / 3 * len(hc):
-                exp |= hc
-        e = np.fromiter(exp, dtype=np.int64)
-        s = (rep.Q[i] @ rep.G[e].T) / rep.selfn[i]
-        w = np.exp(-np.clip(2 - 2 * s, 0, None))
-        rows.append(np.full(len(e), i))
-        cols.append(e)
-        vals.append(w / w.sum())
-    V = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n))
-    if k2 > 1:
-        A = sp.csr_matrix((np.full(n * k2, 1.0 / k2), (np.repeat(np.arange(n), k2), nbr[:, :k2].ravel())), shape=(n, n))
-        V = (A @ V).tocsr()
-    VT = V.T.tocsr()
-    gpos = -np.ones(n, dtype=np.int64)
-    gpos[gi] = np.arange(len(gi))
-    inter = np.zeros((len(qi), len(gi)), dtype=np.float32)
-    for a, q in enumerate(qi):
-        row = V.getrow(q)
-        for col, vq in zip(row.indices, row.data):
-            rr = VT.indptr[col], VT.indptr[col + 1]
-            r_idx, r_val = VT.indices[rr[0]:rr[1]], VT.data[rr[0]:rr[1]]
-            m = gpos[r_idx] >= 0
-            np.add.at(inter[a], gpos[r_idx[m]], np.minimum(r_val[m], vq))
-    jac = 1 - inter / (2 - inter)
-    dist = np.clip(2 - 2 * rep.scores(qi, gi), 0, None)
-    return -((1 - lam) * jac + lam * dist)
+    """Re-ranked scores (higher = closer) for pool queries qi against pool gallery gi; self excluded by the caller."""
+    return osr.rerank_scores(osr.rerank_state(rep, k1, k2, device), rep, qi, gi, lam)
 
 
 def ap(scores, ql, gl, exclude_self=False):
