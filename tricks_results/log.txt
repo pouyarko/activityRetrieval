@@ -1,0 +1,34 @@
+person features: 99.9% of images with a person (score >= 0.5); mean person area 74% of patches; CLS check vs cache max |diff| 7.60e-07
+person focus done
+nuisance done
+[frozen] CLS (baseline)                             val 40.91 | pilot 42.71 | unseen-restricted 64.95
+[frozen] mean patch alone                           val 33.03 | pilot 34.36 | unseen-restricted 56.97
+[frozen] CLS + mean patch (w=0.0)                   val 40.91 | pilot 42.71 | unseen-restricted 64.95
+[frozen] person-patch mean alone                    val 35.92 | pilot 37.04 | unseen-restricted 59.27
+[frozen] CLS + person-patch mean (w=0.2)            val 41.04 | pilot 42.79 | unseen-restricted 65.08
+[frozen] person-crop CLS alone                      val 40.28 | pilot 42.07 | unseen-restricted 65.24
+[frozen] CLS + person-crop CLS (w=0.4)              val 41.65 | pilot 43.39 | unseen-restricted 66.03
+[frozen] centred CLS                                val 42.14 | pilot 43.67 | unseen-restricted 65.34
+[frozen] nuisance projection (k=4)                  val 41.88 | pilot 43.58 | unseen-restricted 64.98
+[frozen] nuisance whitening (lambda=3.0)            val 39.78 | pilot 41.77 | unseen-restricted 63.13
+best frozen representation on validation: centred CLS
+[rerank] CLS + alpha-QE (k=10, alpha=0)                             val 45.54 | pilot 47.77 | unseen-restricted 71.31
+[rerank] CLS + k-reciprocal (k1=50, k2=6, lambda=0.1)               val 50.54 | pilot 53.38 | unseen-restricted 77.56
+[rerank] centred CLS + alpha-QE (k=10, alpha=0)                     val 47.84 | pilot 49.12 | unseen-restricted 72.52
+[rerank] centred CLS + k-reciprocal (k1=50, k2=6, lambda=0.1)       val 50.47 | pilot 53.34 | unseen-restricted 77.73
+fold 0: residual x3, geometry grid trained (116s)
+fold 1: residual x3, geometry grid trained (228s)
+fold 2: residual x3, geometry grid trained (342s)
+val mixed: residual beta {0.25: np.float64(0.5842691265787353), 0.5: np.float64(0.5580581618951506), 1.0: np.float64(0.5366764082630135)} -> 0.25; geometry lambda {1.0: np.float64(0.5438825785564946), 3.0: np.float64(0.5501800608391455), 10.0: np.float64(0.5682752602622223), 30.0: np.float64(0.5701656334799)} -> 30.0
+heads trained in 456s
+blend alpha on val mixed: SupCon-256 (protocol D head): 0.7, residual head: 0.9, residual head, beta=1: 0.7, keep-geometry head (lambda=30.0): 1.0
+[heads] frozen DINOv2                                              unseen-restr 64.95 | seen-restr 50.38 | mixed unseen 42.71 | mixed seen 42.71
+[heads] SupCon-256 (protocol D head)                               unseen-restr 42.96 | seen-restr 82.93 | mixed unseen 18.93 | mixed seen 72.29
+[heads] SupCon-256 (protocol D head) + blend (alpha=0.7)           unseen-restr 55.15 | seen-restr 81.31 | mixed unseen 30.98 | mixed seen 71.00
+[heads] residual head                                              unseen-restr 55.45 | seen-restr 82.84 | mixed unseen 28.49 | mixed seen 74.07
+[heads] residual head + blend (alpha=0.9)                          unseen-restr 58.16 | seen-restr 82.02 | mixed unseen 31.75 | mixed seen 73.10
+[heads] residual head, beta=1                                      unseen-restr 40.96 | seen-restr 82.48 | mixed unseen 18.05 | mixed seen 71.91
+[heads] residual head, beta=1 + blend (alpha=0.7)                  unseen-restr 53.47 | seen-restr 81.28 | mixed unseen 29.98 | mixed seen 71.06
+[heads] keep-geometry head (lambda=30.0)                           unseen-restr 58.92 | seen-restr 80.22 | mixed unseen 31.53 | mixed seen 71.34
+[heads] keep-geometry head (lambda=30.0) + blend (alpha=1.0)       unseen-restr 58.92 | seen-restr 80.22 | mixed unseen 31.53 | mixed seen 71.34
+done in 872s; wrote tricks_results
