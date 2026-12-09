@@ -31,6 +31,7 @@
 \setcopyright{none}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \pagestyle{plain}
+\setlength{\emergencystretch}{1.5em}  % narrow columns: allow looser lines rather than overfull ones
 
 \begin{document}
 
@@ -290,10 +291,13 @@ similarity with frozen DINOv2's:
 with $h$ and $f$ $\ell_2$-normalized and $\sigma_h$, $\sigma_f$ the standard deviations of cosine similarity over 100,000
 random pairs of HAR fit images (for SupCon-256, $\sigma_h \approx 0.28$ and $\sigma_f \approx 0.12$). The scaling puts
 both similarities on one scale, so $\alpha$ means what it says. Because the score is an inner product, it equals the
-inner product of $e(x) = [\sqrt{\alpha/\sigma_h}\, h(x) ; \sqrt{(1-\alpha)/\sigma_f}\, f(x)]$, so the blend fits in one
-640-dimensional FAISS index. Table~\ref{tab:variants} lists the variants; none needs training.
+inner product of the concatenated vectors
+\begin{equation}
+  e(x) = \Big[ \sqrt{\alpha/\sigma_h}\; h(x) \;;\; \sqrt{(1-\alpha)/\sigma_f}\; f(x) \Big],
+\end{equation}
+so the blend fits in one 640-dimensional FAISS index. Table~\ref{tab:variants} lists the variants; none needs training.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
 \small
 \caption{Open-set variants. All use the SupCon-256 head; CE-256 versions are exploratory.}
@@ -332,7 +336,10 @@ and the 10th percentile. On the pilot split, familiarity separates seen from uns
 \paragraph{Metrics.} For a query $q$ with $R_q$ relevant gallery items, $P_q(k)$ the precision at rank $k$ and
 $\mathrm{rel}_q(k) \in \{0, 1\}$,
 \begin{equation}
-  \mathrm{AP}(q) = \frac{1}{R_q} \sum_{k=1}^{N} P_q(k)\, \mathrm{rel}_q(k), \qquad
+  \mathrm{AP}(q) = \frac{1}{R_q} \sum_{k=1}^{N} P_q(k)\, \mathrm{rel}_q(k),
+\end{equation}
+and MAP@R~\cite{musgrave2020reality} truncates the sum at rank $R_q$:
+\begin{equation}
   \mathrm{MAP@R}(q) = \frac{1}{R_q} \sum_{k=1}^{R_q} P_q(k)\, \mathrm{rel}_q(k).
 \end{equation}
 mAP over the full ranking is the primary metric; we also report P@5, P@10, MAP@R and per-activity AP. Cost is measured
@@ -354,7 +361,7 @@ normalization, so a parameter means the same thing for every image; random parts
 suite once with frozen DINOv2 on the reserved validation images (severity 1 must move mAP by at least 1 point, severity 3
 must keep it above 15\%) and then froze it. Table~\ref{tab:suite} gives the frozen parameters.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
 \small
 \caption{The frozen degradation suite. Frozen DINOv2 validation mAP (leave-one-out, clean 40.9\%) at severity 1 / 3.}
@@ -419,7 +426,7 @@ Figure~\ref{fig:embedding_size} shows mAP against $d$. Within each objective, si
 \prov{100.6\%} of SupCon-512's mAP (95\% CI \prov{99.7--101.5\%}), so H4 passes. A 128-dimensional embedding is enough for
 15 activities, and halves the index memory of the 256-dimensional one.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\columnwidth]{\exdir/figures/embedding_size.pdf}
   \caption{Protocol A mAP against embedding size for CE and SupCon heads (error bars: SD over 3 seeds), with the frozen
@@ -437,7 +444,7 @@ three held-out types (\prov{$+4.1$} points, exploratory), so the head learned ro
 only to the types it saw. On the pilot's blur condition from the interim report, mAP rises from \prov{31.4\%} (frozen) to
 \prov{55.2\%} (SupCon) and \prov{66.8\%} (robust head).
 
-\begin{figure*}[t]
+\begin{figure*}[tbp]
   \centering
   \includegraphics[width=\textwidth]{\exdir/figures/robustness.pdf}
   \caption{Protocol C: mAP against severity for each degradation type, for frozen DINOv2, the SupCon-256 head and the
@@ -462,7 +469,7 @@ $\alpha^* = \prov{0.2}$ weights the head lightly, it gives up most of the head's
 blend V6 trades the other way: \prov{59.3\%} on unseen activities, and within \prov{1.3--2.9} points of the head on seen
 ones.
 
-\begin{figure*}[t]
+\begin{figure*}[tbp]
   \centering
   \includegraphics[width=\textwidth]{\exdir/figures/unseen_activities.pdf}
   \caption{Protocol D: mAP gain over frozen DINOv2 on each fold's seen and unseen activities (error bars: 95\% bootstrap
@@ -483,7 +490,7 @@ novel vs.\ overlapping classes for V0, V1, V2 and V6; which of the four outcomes
 \input{\exdir/tables/open_set}
 \input{\exdir/tables/open_set_tests}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\columnwidth]{\exdir/figures/alpha_curve.pdf}
   \caption{Protocol F (BU101): mAP against the blend weight $\alpha$, from frozen DINOv2 ($\alpha = 0$) to the head
@@ -492,7 +499,7 @@ novel vs.\ overlapping classes for V0, V1, V2 and V6; which of the four outcomes
   \label{fig:alpha_curve}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\columnwidth]{\exdir/figures/per_class_scatter.pdf}
   \caption{Protocol F: per-class AP of frozen DINOv2 (V0) against the SupCon-256 head (V1), colored by class group.
@@ -524,11 +531,11 @@ scale. These insertion measurements come from the development benchmark on pilot
 \input{\exdir/tables/scale_exact}
 \input{\exdir/tables/scale_index}
 
-\begin{figure*}[t]
+\begin{figure*}[tbp]
   \centering
   \includegraphics[width=\textwidth]{\exdir/figures/insertion.pdf}
-  \caption{Dynamic insertion: Recall@10 against exact search and AP@1000 of an IVF index trained on half of the pool and
-  filled in five steps, compared with an index rebuilt at each size ($\mathrm{nprobe} = 16$).}
+  \caption{Dynamic insertion: Recall@10 against exact search of an IVF index trained on half of the pool and filled in
+  five steps, compared with an index rebuilt at each size ($\mathrm{nprobe} = 16$).}
   \label{fig:insertion}
 \end{figure*}
 
@@ -538,7 +545,7 @@ per-query AP files: the largest gain on a clean query, a typical (90th-percentil
 typical gain on a novel-activity query, and the query where V6 does worst. \todo{Describe the four panels of the final
 figure, in particular the failure case (in the rehearsal, a sitting query whose top 5 is wrong for both methods).}
 
-\begin{figure*}[t]
+\begin{figure*}[tbp]
   \centering
   \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{\exdir/figures/qualitative.pdf}
   \caption{Top-5 results of frozen DINOv2 and the adaptive blend V6 for four queries chosen by fixed rules (success,

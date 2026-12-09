@@ -94,7 +94,7 @@ class Tables:
         width = sum(widths) + 2 * len(header)
         env = "table*" if width > 85 else "table"
         scale = env == "table" and width > 60
-        lines = [rf"\begin{{{env}}}[t]", r"\centering", r"\small", rf"\caption{{{tex(caption)}}}", rf"\label{{tab:{key}}}"]
+        lines = [rf"\begin{{{env}}}[tbp]", r"\centering", r"\small", rf"\caption{{{tex(caption)}}}", rf"\label{{tab:{key}}}"]
         lines += [r"\resizebox{\columnwidth}{!}{%"] if scale else []
         lines += [rf"\begin{{tabular}}{{{align}}}", r"\toprule", " & ".join(tex(h) for h in header) + r" \\", r"\midrule"]
         for r in rows:
