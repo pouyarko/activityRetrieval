@@ -1,54 +1,114 @@
-# Robust Image-to-Image Retrieval of Human Activities
+# Same Activity, Different Look: Robust Image-to-Image Retrieval of Human Activities
 
-CS433/CS533 Information Retrieval Systems, Bilkent University.
+CS433/CS533 Information Retrieval Systems, Bilkent University, Fall 2026.
 Pouya Rashidi Kia, Aydin Ranjbaran and Amir Aliyev.
 
-Given a photo of a person doing something, the system returns gallery photos of the same activity. It uses frozen
-DINOv2 ViT-S/14 features, small projection heads trained with supervised contrastive (SupCon) or cross-entropy loss,
-and a blend of head and frozen features. The blend covers activities outside the 15 training classes.
-The project plan, hypotheses and protocols are in [docs/PRD v2.1 (CS533).pdf](docs/PRD%20v2.1%20(CS533).pdf).
+Give the system a photo of a person doing something, and it returns photos of the same activity from a collection.
+No text is needed at search time. It is built from:
 
-> **Evaluation discipline.** The official query and gallery sets and the external datasets (BU101, Stanford-40) are
-> scored **once**, by `final_eval.py --final`. Until then every number in this repository comes from the pilot split,
-> which is carved out of the training partition, or from a rehearsal that uses the pilot split as a stand-in.
-> `final_eval.py --final` refuses to run on a dirty git tree, without the external class mapping and leakage review,
-> or a second time.
+- **frozen DINOv2 ViT-S/14 features** (384-d CLS token),
+- a **small projection head** (MLP 384 → 512 → d) trained on 15 activities with supervised contrastive (SupCon) or
+  cross-entropy loss, optionally with degraded training views, or with the last two encoder blocks fine-tuned,
+- **search-time blending** of the head's and the frozen encoder's similarities, so that activities outside the 15
+  training classes can still be found. The blend fits in one FAISS index.
 
-## Contents
+We evaluate it on six protocols: the official test split, leave-one-out, 18 query degradations, held-out activities,
+galleries of up to 51,000 images, and two external datasets with 101 and 40 activity classes.
+
+![Top-5 results for a clapping query: frozen DINOv2 returns 2 of 5 clapping images, the adaptive blend 5 of 5](docs/example_clapping.png)
+
+*A development-split example: frozen DINOv2 matches the office scene (sitting, using a laptop, calling); the blended
+model returns five clapping photos.*
+
+## Status
+
+| | |
+|---|---|
+| Development experiments (W1-W12, W18-W20) | Done, on the pilot split |
+| Report exhibits (W14), README and fresh-clone check (W16) | Done |
+| Final report draft (W17) | `report/main.tex`, compiles; pilot numbers until the scoring run |
+| Presentation (W15) | Drafted |
+| **Scoring run** on the official test set, BU101 and Stanford-40 | **Pending.** Needs the external class mapping by two team members; scored once with `final_eval.py --final` |
+
+> **Evaluation discipline.** The official query and gallery sets and the external datasets are scored **once**, by
+> `final_eval.py --final`. Until then every number in this repository comes from the pilot split, which is carved out of
+> the training partition, or from a rehearsal that uses the pilot split as a stand-in. `--final` refuses to run on a
+> dirty git tree, without the external class mapping and leakage review, or a second time, and it records the commit and
+> inputs in `results/runs.jsonl`.
+
+## Results so far (development pilot split)
+
+150 queries against 990 gallery images, all from the training partition. Values are mAP (%) on clean queries; trained
+methods are averaged over 3 seeds. These are **not** the official results.
+
+| Method | mAP | P@5 |
+|---|---:|---:|
+| Frozen DINOv2 | 42.7 | 66.5 |
+| CLIP ViT-B/16 | 39.4 | 74.0 |
+| Linear probe on DINOv2 | 77.8 | 79.9 |
+| Cross-entropy head (256-d) | 73.2 | 82.6 |
+| SupCon head (256-d) | 76.9 | 82.8 |
+| Degradation-aware SupCon head (256-d) | 77.5 | 84.0 |
+| Partial fine-tuning + SupCon head | **83.7** | **87.5** |
+| Adaptive blend V6 (head + frozen) | 75.5 | 81.2 |
+
+- **Training helps, the objective less so.** The SupCon head beats frozen DINOv2 by 34.2 points and the cross-entropy
+  head by 3.7, but not a linear probe (−0.9, not significant). A 128-d embedding keeps all of the 512-d quality.
+- **Degraded queries.** Training with degraded views adds 5.5 points on the training degradation types and 4.1 on
+  three held-out types, with no loss on clean queries.
+- **Unseen activities.** Heads trained on 10 activities fall below frozen DINOv2 on the 5 they never saw (43.0 vs.
+  64.9 mAP, pooled over 3 folds). Blending recovers this; the adaptive blend keeps most of the gain on seen activities.
+- **Scale.** With 50,000 non-person distractors, the adaptive blend keeps 55.1 mAP (frozen 32.5, head 47.0). FAISS
+  IVF and HNSW keep Recall@10 ≥ 0.97 at about 0.2 ms per query on one CPU thread.
+
+All tables and figures: [exhibits_rehearsal/tables.md](exhibits_rehearsal/tables.md) and
+[exhibits_rehearsal/figures/](exhibits_rehearsal/figures/). The plan, hypotheses and pass conditions are in
+[docs/PRD v2.1 (CS533).pdf](docs/PRD%20v2.1%20(CS533).pdf).
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `*.py` | The pipeline, one script per stage (table below) |
+| `report/` | Final report, ACM sigconf (`main.tex`, `references.bib`) |
+| `docs/` | Project plan (PRD), interim report, pilot and stage-2 notes |
+| `results/` | Pilot audit and split (`manifest.csv`), W1 scan, degradation calibration, `runs.jsonl` |
+| `results_w1/` | Training manifest after the near-duplicate audit; all later stages read it |
+| `results_ext/` | BU101 and Stanford-40 manifests, class-mapping sheets, leakage review, frozen-only sanity check |
+| `heads_results*/`, `clip_results/`, `folds_results/`, `adaptive_results/`, `finetune_results/`, `index_results/` | Development results, with per-query metrics |
+| `final_rehearsal/` | Rehearsal of the scoring run (`summary.json`, `per_query/<protocol>.csv`) |
+| `exhibits_rehearsal/` | Report tables (CSV, LaTeX, Markdown) and figures built from the rehearsal |
 
 | Stage | Script | What it does |
 |---|---|---|
-| Pilot | `run_pilot.py`, `summarize_pilot.py` | Dataset audit, pilot split (`results/manifest.csv`), RGB histogram / ResNet-50 / DINOv2 baselines |
-| W1 | `near_dup_audit.py` | Near-duplicate audit against the official sets (pHash + DINOv2), writes `results_w1/manifest.csv` |
-| W4 | `degrade.py` | The frozen query-degradation suite (6 types x 3 severities) and its calibration |
+| Pilot | `run_pilot.py`, `summarize_pilot.py` | Dataset audit, pilot split, RGB histogram / ResNet-50 / DINOv2 baselines |
+| W1 | `near_dup_audit.py` | Near-duplicate audit against the official sets (pHash + DINOv2) |
+| W4 | `degrade.py` | The frozen query-degradation suite (6 types × 3 severities) and its calibration |
 | Features | `extract_features.py`, `extract_suite.py` | Cached DINOv2 features: clean, augmented and degraded views |
-| W3/W5/W6 | `run_heads.py`, `heads_store.py` | Baselines (PCA whitening, LDA, linear probe) and CE / SupCon / robust heads, with statistics |
+| W3/W5/W6 | `run_heads.py`, `heads_store.py` | PCA whitening, LDA, linear probe, CE / SupCon / robust heads, statistics |
 | W2 | `clip_features.py` | CLIP ViT-B/16 baseline |
-| W7 | `folds.py` | Protocol D (unseen activities), 3 folds; alpha* for the blend |
+| W7 | `folds.py` | Protocol D (unseen activities), 3 folds; α* for the blend |
 | W19 | `open_set.py`, `adaptive_dev.py` | Blending library (V0-V6) and the novelty-adaptive blend V6 |
 | W8 | `finetune.py` | Partial fine-tuning of DINOv2 (last 2 blocks) with a SupCon-256 head |
 | W9 | `distractors.py` | 50,000 MS-COCO distractors without people, and their features |
 | W10/W11 | `index_bench.py` | FAISS scaling (Flat, IVF, HNSW) and dynamic insertion |
-| W18 | `external_prep.py` | BU101 and Stanford-40: manifests, class-mapping sheets, leakage screen, frozen-only sanity check |
+| W18 | `external_prep.py` | BU101 and Stanford-40: manifests, class mapping, leakage screen, sanity check |
 | W13/W20 | `final_eval.py` | The single scoring run, protocols A-F (rehearsal by default, `--final` once) |
-| W14 | `make_exhibits.py` | Every report table (CSV + LaTeX) and figure from one scoring run |
+| W14 | `make_exhibits.py` | Every report table and figure from one scoring run |
 | W12 | `demo.py` | Gradio demo (CPU) |
-| W17 | `report/main.tex` | Final report (ACM sigconf); inputs the exhibit tables and figures |
 
-Committed outputs: manifests (`results/`, `results_w1/`, `results_ext/`), every development result folder
-(`heads_results*/`, `folds_results/`, `adaptive_results/`, `clip_results/`, `finetune_results/`, `index_results/`),
-the rehearsal (`final_rehearsal/`, `exhibits_rehearsal/`), and `results/runs.jsonl`, the record of scoring runs.
 Per-query metrics for every method and protocol are in `<run>/per_query/*.csv`; the statistics read only those files.
-
-Not committed (large or downloadable): the dataset zip, the DINOv2 weights and source, feature caches (`*.npz`),
-model checkpoints (`*.pt`) and logs. The steps below regenerate them.
+Not committed (large, licensed or downloadable): the dataset zip, the DINOv2 weights and source, feature caches
+(`*.npz`), model checkpoints (`*.pt`), external images and logs. The steps below regenerate them.
 
 ## Setup
 
-Tested on Windows 11 with an RTX 5070 Laptop GPU (driver 610.74), Python 3.12, PyTorch 2.11.0+cu128, FAISS 1.16.1.
-Every step also runs on CPU, more slowly.
+Tested on Windows 11 with an RTX 5070 Laptop GPU, Python 3.12, PyTorch 2.11.0+cu128 and FAISS 1.16.1. Every step also
+runs on a CPU, more slowly. The environment is managed with [uv](https://docs.astral.sh/uv/):
 
 ```sh
+git clone https://github.com/pouyarko/activityRetrieval.git
+cd activityRetrieval
 uv sync --frozen        # Python 3.12 environment from uv.lock (PyTorch CUDA 12.8 build)
 ```
 
@@ -77,10 +137,24 @@ $IRS_DATA/
 The external manifests in `results_ext/` store absolute paths under `C:\data`. On another machine, regenerate them
 with `external_prep.py manifest` before the external steps.
 
-## Reproducing
+## Quick start: the demo
+
+With the setup above (the dataset zip and DINOv2 files in place):
+
+```sh
+uv run python extract_features.py dataset.zip results_w1 features_w1.npz --dino-source ./dinov2-source --dino-checkpoint ./dinov2_vits14_pretrain.pth
+uv run python demo.py build     # gallery features, once (trains the 15-class heads on first use, a few minutes)
+uv run python demo.py run       # http://127.0.0.1:7860, CPU
+```
+
+Choose or upload a query, pick a degradation and severity, and switch between frozen DINOv2, the trained head and the
+blends. The top 10 show labels, scores and whether each matches. Before the scoring run, the gallery is the pilot
+gallery and shows no external images.
+
+## Reproducing every table
 
 Each step is one command, run from the repository root with `uv run python ...`. Steps 1-2 reproduce the committed
-manifests; the rest start from `results_w1/manifest.csv`. Times are for the RTX 5070 laptop. `DINO` stands for
+manifests; the rest start from `results_w1/manifest.csv`. `DINO` stands for
 `--dino-source ./dinov2-source --dino-checkpoint ./dinov2_vits14_pretrain.pth`.
 
 ### 1. Pilot (interim report)
@@ -93,8 +167,8 @@ python summarize_pilot.py dataset.zip results
 ```
 
 `run_pilot.py` reuses an existing `manifest.csv` in its output folder. To rebuild the audit and the manifest from the
-zip, give it an empty folder instead of `results` and compare. Details of the pilot, including the CPU-only environment used for the interim report, are in
-[docs/pilot_reproduction.md](docs/pilot_reproduction.md).
+zip, give it an empty folder instead of `results` and compare. Details, including the CPU-only environment used for
+the interim report, are in [docs/pilot_reproduction.md](docs/pilot_reproduction.md).
 
 ### 2. Near-duplicate audit (W1)
 
@@ -129,7 +203,7 @@ python extract_suite.py    dataset.zip results_w1 features_suite_w1.npz DINO
 |---|---|
 | Heads and baselines, protocol C on the pilot (`heads_results_w6/`) | `python run_heads.py features_w1.npz heads_results_w6 --suite features_suite_w1.npz` |
 | CLIP baseline (`clip_results/`) | `python clip_features.py dataset.zip results_w1 heads_results_w6 clip_results` |
-| Protocol D folds, alpha*, fold heads (`folds_results/`) | `python folds.py features_w1.npz folds_results --suite features_suite_w1.npz --save-heads` |
+| Protocol D folds, α*, fold heads (`folds_results/`) | `python folds.py features_w1.npz folds_results --suite features_suite_w1.npz --save-heads` |
 | V6 adaptive blend (`adaptive_results/`) | `python adaptive_dev.py features_w1.npz folds_results adaptive_results` |
 | Partial fine-tuning, 3 seeds (`finetune_results/`, `models/finetune_256_seed*.pt`) | `python finetune.py dataset.zip results_w1 features_w1.npz finetune_results` |
 | COCO distractors | `python distractors.py C:/data/coco_distractors`, then the same with `--embed` |
@@ -160,8 +234,8 @@ python make_exhibits.py         # results_final/ -> exhibits/ (or final_rehearsa
 ```
 
 `make_exhibits.py` writes every report table to `exhibits*/tables/` (CSV, booktabs LaTeX, and `tables.md`) and every
-figure to `exhibits*/figures/` (PDF and PNG). `exhibits*/index.md` lists each exhibit, its source and the rules
-that pick the qualitative examples. Rehearsal figures carry a "REHEARSAL" stamp.
+figure to `exhibits*/figures/` (PDF and PNG). `exhibits*/index.md` lists each exhibit, its source and the rules that
+pick the qualitative examples. Rehearsal figures carry a "REHEARSAL" stamp.
 
 | Report exhibit | Built from |
 |---|---|
@@ -170,7 +244,7 @@ that pick the qualitative examples. Rehearsal figures carry a "REHEARSAL" stamp.
 | Embedding size | protocol A |
 | Robustness curves and tests (H5a, H5b) | protocol C |
 | Unseen activities | protocol D |
-| Open-set results, alpha curve, per-class scatter (H6, H7) | protocol F |
+| Open-set results, α curve, per-class scatter (H6, H7) | protocol F |
 | Scale tables | protocol E |
 | Insertion | `index_bench.py` (`index_results/insertion.csv`) |
 | Qualitative top-5 panels | protocols A, C and F, re-ranked from the cached features |
@@ -179,34 +253,25 @@ that pick the qualitative examples. Rehearsal figures carry a "REHEARSAL" stamp.
 
 ```sh
 cd report && pdflatex main && bibtex main && pdflatex main && pdflatex main
+# or, with Tectonic:  tectonic -X compile main.tex
 ```
 
-`report/main.tex` inputs its tables and figures from `exhibits_rehearsal/` while `inalfalse` is set (draft: pilot numbers
-in orange, open-set section pending) and from `exhibits/` after the scoring run with `inaltrue`. On Overleaf, upload
-`report/` together with the exhibits folder so the relative paths resolve.
-
-### 9. Demo
-
-```sh
-python demo.py build     # gallery features, once
-python demo.py run       # http://127.0.0.1:7860, CPU
-```
-
-Before the scoring run, the demo gallery is the pilot gallery and shows no external images.
+`report/main.tex` inputs its tables and figures from `exhibits_rehearsal/` while `\finalfalse` is set (draft: pilot
+numbers in orange, open-set section pending) and from `exhibits/` after the scoring run with `\finaltrue`. On
+Overleaf, upload `report/` together with the exhibits folder so the relative paths resolve.
 
 ## What reproduces exactly
 
-- Feature extraction, head training, folds and the blends are seeded and deterministic. See the fresh-clone check
-  below.
+- Feature extraction, head training, folds and the blends are seeded and deterministic (see the fresh-clone check).
 - Partial fine-tuning (`finetune.py`) is not bit-for-bit deterministic on a GPU. Its three seeds are reported with
   their spread, and the checkpoints used by `final_eval.py` are the ones recorded in `finetune_results/`.
 - Index latency and build times depend on the machine; `index_results/meta.json` records it.
 
-## Fresh-clone check
+### Fresh-clone check
 
-Run on 2026-12-09 from a fresh `git clone` of commit fe69a2e (W16), on the machine above, with
-`IRS_CACHE` pointing to an empty folder, so no cached features were reused. The script regenerated every derived
-input from `dataset.zip` and the committed manifest, then compared the results with the committed outputs.
+Run on 2026-12-09 from a fresh `git clone` of commit fe69a2e, with `IRS_CACHE` pointing to an empty folder, so no
+cached features were reused. The script regenerated every derived input from `dataset.zip` and the committed manifest,
+then compared the results with the committed outputs.
 
 | Step | Time | Result |
 |---|---:|---|
@@ -215,11 +280,24 @@ input from `dataset.zip` and the committed manifest, then compared the results w
 | `extract_features.py` | 3 min | R7 check 42.71% / 31.43%; every array identical to the original cache |
 | `extract_suite.py` | 4 min | every array identical |
 | `run_heads.py` | 9.5 min | `summary_heads.json` and per-query metrics byte-identical |
-| `folds.py --save-heads` | 14 min | summary, alpha curve and per-query metrics byte-identical |
+| `folds.py --save-heads` | 14 min | summary, α curve and per-query metrics byte-identical |
 | `adaptive_dev.py` | 7 min | both summaries byte-identical |
 | `final_eval.py` (rehearsal, 15-class heads retrained from scratch) | 19.5 min | all 2,175 numbers in `summary.json` and all six per-query files identical |
 | `make_exhibits.py` | 0.2 min | every table identical except the latency column of `scale_index` (machine timing); PNG figures byte-identical |
 
-The fine-tuned checkpoints were copied from the original run rather than retrained (see above). The pilot (step 1),
-the scan half of the W1 audit, degradation calibration, CLIP, COCO download and `index_bench.py` were not rerun.
-Their outputs are committed, and the steps that consume them reproduced.
+The fine-tuned checkpoints were copied from the original run rather than retrained. The pilot (step 1), the scan half
+of the W1 audit, degradation calibration, CLIP, the COCO download and `index_bench.py` were not rerun; their outputs
+are committed, and the steps that consume them reproduced.
+
+## Data and licenses
+
+No datasets or model weights are redistributed here: the manifests list file names and labels only, and the only
+images are small thumbnails in the qualitative figures.
+
+- **Human Activity Retrieval** (training and official test data): [Kaggle](https://www.kaggle.com/datasets/prathamgrover/human-activity-retrieval), under its terms there.
+- **BU101** (Ma et al., 2017) and **Stanford-40 Actions** (Yao et al., 2011): research use only; test data, never used
+  for training or tuning.
+- **MS-COCO 2017**: distractor images, under the COCO terms of use.
+- **DINOv2** (Oquab et al., 2023) and **CLIP** (Radford et al., 2021): pretrained weights from their authors.
+
+References are in [report/references.bib](report/references.bib).
