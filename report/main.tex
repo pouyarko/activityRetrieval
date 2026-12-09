@@ -74,7 +74,9 @@ but does not beat, a linear probe. Training with degraded views raises degraded-
 hurting clean queries, also for degradation types not seen in training. Partial fine-tuning of the encoder reaches
 \prov{83.7\%}. The trained heads fail on activities they never saw: on held-out activities they fall below frozen DINOv2
 (\prov{43.0\%} vs.\ \prov{64.9\%}). Blending the head's similarity with frozen DINOv2's at search time recovers this, and a
-novelty-adaptive blend keeps most of the head's gain on known activities. We test this open-set blending on BU101 and
+novelty-adaptive blend keeps most of the head's gain on known activities. Adding k-reciprocal re-ranking to this blend
+(exploratory) improves both regimes: it slightly beats the head on known activities (\prov{78.3\%} vs.\
+\prov{76.9\%}), beats frozen DINOv2 on held-out ones, and keeps \prov{69.7\%} with 50,000 distractors. We test this open-set blending on BU101 and
 Stanford-40, with 101 and 40 activity classes. \todo{Add the BU101 and Stanford-40 outcome (H6, H7) after the scoring run;
 replace every orange number with the official-test value.}
 \end{abstract}
@@ -166,7 +168,8 @@ follow common-corruption benchmarks~\cite{hendrycks2019corruptions}.
 
 \paragraph{Combining rankers.} Score and rank fusion are standard in IR; reciprocal rank fusion is a strong
 parameter-free method~\cite{cormack2009rrf}. Our blends fuse a specialized and a general embedding of the same image, and
-we include reciprocal rank fusion as one variant.
+we include reciprocal rank fusion as one variant. k-reciprocal re-ranking refines a ranking using the neighborhoods of
+the query and its results~\cite{zhong2017rerank}; we apply it, unchanged, on top of our embeddings.
 
 %% ===========================================================================================================
 \section{Data}
@@ -329,6 +332,13 @@ query side is re-weighted, so one index still suffices. The three parameters wer
 reserved validation images of all 15 activities as a mixed gallery: $\alpha_{\text{hi}} = 0.8$, $\alpha_{\text{lo}} = 0.4$
 and the 10th percentile. On the pilot split, familiarity separates seen from unseen queries with an AUROC of \prov{0.81}.
 
+\paragraph{k-reciprocal re-ranking (exploratory).} Added after the interim report, re-ranking~\cite{zhong2017rerank}
+replaces each score by a mix of the original distance and the Jaccard distance between k-reciprocal neighbor sets,
+computed over the queries and the gallery together. It needs no training and works with any of the scores above; we
+report it on frozen DINOv2 and on V6 (for V6, each item's neighbors are found with its own adaptive $\alpha$). Its three
+parameters were set once on HAR validation images with frozen features ($k_1 = 50$, $k_2 = 10$, $\lambda = 0.1$) and
+reused unchanged everywhere. Unlike the blends, it needs a second neighbor search over the candidate pool at query time.
+
 %% ===========================================================================================================
 \section{Evaluation Protocol}
 \label{sec:protocols}
@@ -413,6 +423,10 @@ linear classifier on DINOv2 features is as good a retrieval embedding as a train
 real, but on the 15 known activities it does not need a contrastive objective. PCA whitening, the one unsupervised
 projection, lowers mAP to \prov{30.8\%}.
 
+Re-ranking (exploratory) raises frozen DINOv2 by \prov{10.7} points to \prov{53.4\%}. On V6 it gives \prov{78.3\%}, which
+is \prov{1.3} points above the SupCon head (95\% CI \prov{0.5--2.3}), so with re-ranking the open-set blend no longer
+costs anything on the known activities.
+
 Partial fine-tuning of the last two encoder blocks is the best model, at \prov{83.7\%} (\prov{$+6.8$} points over the
 SupCon head, exploratory). Per activity, the gains are largest where frozen features were weakest: sitting rises from
 \prov{17\%} AP to \prov{42\%} with the head and \prov{57\%} with fine-tuning, calling from \prov{27\%} to \prov{58\%} and
@@ -442,7 +456,8 @@ the average over the three training types from \prov{64.5\%} to \prov{70.0\%} (\
 non-inferior on clean queries (\prov{$+0.5$} points, 90\% lower bound above $-1$; H5b holds). The gain carries over to the
 three held-out types (\prov{$+4.1$} points, exploratory), so the head learned robustness to degradation in general, not
 only to the types it saw. On the pilot's blur condition from the interim report, mAP rises from \prov{31.4\%} (frozen) to
-\prov{55.2\%} (SupCon) and \prov{66.8\%} (robust head).
+\prov{55.2\%} (SupCon) and \prov{66.8\%} (robust head). Re-ranked V6 reaches \prov{67.3\%} over the training types, above
+the SupCon head but below the robust head, which remains the choice for degraded queries.
 
 \begin{figure*}[tbp]
   \centering
@@ -469,6 +484,12 @@ $\alpha^* = \prov{0.2}$ weights the head lightly, it gives up most of the head's
 blend V6 trades the other way: \prov{59.3\%} on unseen activities, and within \prov{1.3--2.9} points of the head on seen
 ones.
 
+Re-ranking removes most of this trade-off (exploratory). Re-ranked V6 reaches \prov{67.4\%} on unseen activities, above
+frozen DINOv2 (\prov{+2.5} points, 90\% lower bound \prov{0.9}), and \prov{0.9--1.8} points \emph{above} the fold head on
+seen ones. The best system for activities never seen in training is re-ranked frozen DINOv2 (\prov{77.9\%}), which ignores
+the head entirely; this suggests that what frozen features know about activities is better exploited through the
+neighborhood structure of the collection than through a head trained on 15 classes.
+
 \begin{figure*}[tbp]
   \centering
   \includegraphics[width=\textwidth]{\exdir/figures/unseen_activities.pdf}
@@ -478,6 +499,14 @@ ones.
 \end{figure*}
 
 \input{\exdir/tables/unseen_activities}
+
+\begin{figure*}[tbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{\exdir/figures/qualitative.pdf}
+  \caption{Top-5 results of frozen DINOv2 and the adaptive blend V6 for four queries chosen by fixed rules (success,
+  degraded query, novel activity, failure). Green borders mark results with the query's activity.}
+  \label{fig:qualitative}
+\end{figure*}
 
 \subsection{Activities outside the training set (RQ5)}
 \iffinal
@@ -511,14 +540,16 @@ novel vs.\ overlapping classes for V0, V1, V2 and V6; which of the four outcomes
 tables open\_set and open\_set\_tests and figures alpha\_curve and per\_class\_scatter; the rehearsal versions use a HAR
 stand-in and are not results, so they are not shown here.}
 On HAR, the cost of blending on the 15 known activities is clear: the fixed $\alpha = 0.5$ blend loses \prov{8.0} points
-to the head on protocol A, so H8 (non-inferiority) does not hold, while V6 loses only \prov{1.5} points.
+to the head on protocol A, so H8 (non-inferiority) does not hold, while V6 loses only \prov{1.5} points and re-ranked
+V6 gains \prov{1.3}.
 \fi
 
 \subsection{Scale and insertion}
 Table~\ref{tab:scale_exact} gives exact search with distractors and Table~\ref{tab:scale_index} the FAISS indexes. Adding
 50,000 non-person images lowers frozen DINOv2 from \prov{42.7\%} to \prov{32.5\%} and the SupCon head from
 \prov{76.9\%} to \prov{47.0\%}. The head loses more, likely because its space is tuned to 15 activities and has no
-region for images that show none of them, so distractors land near the class clusters. The blends degrade least; V6 keeps \prov{55.1\%} at 50,000 distractors.
+region for images that show none of them, so distractors land near the class clusters. The blends degrade least; V6 keeps \prov{55.1\%} at 50,000 distractors, and re-ranked V6 \prov{69.7\%} (exploratory):
+distractors rarely enter the k-reciprocal neighborhoods of activity images, so re-ranking pushes them down.
 Approximate search costs almost nothing in quality: at 50,000 distractors, IVF ($\mathrm{nprobe} = 16$) and HNSW
 ($\mathrm{efSearch} = 64$) keep Recall@10 at \prov{0.97--1.00} and cut single-query latency from \prov{5--6}~ms to about
 \prov{0.2}~ms on one CPU thread. The 256-dimensional head index is a third smaller than the 384-dimensional frozen one.
@@ -545,13 +576,6 @@ per-query AP files: the largest gain on a clean query, a typical (90th-percentil
 typical gain on a novel-activity query, and the query where V6 does worst. \todo{Describe the four panels of the final
 figure, in particular the failure case (in the rehearsal, a sitting query whose top 5 is wrong for both methods).}
 
-\begin{figure*}[tbp]
-  \centering
-  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{\exdir/figures/qualitative.pdf}
-  \caption{Top-5 results of frozen DINOv2 and the adaptive blend V6 for four queries chosen by fixed rules (success,
-  degraded query, novel activity, failure). Green borders mark results with the query's activity.}
-  \label{fig:qualitative}
-\end{figure*}
 
 %% ===========================================================================================================
 \section{Discussion and Limitations}
@@ -565,7 +589,10 @@ fine-tuning.
 \paragraph{What training costs.} The same specialization that helps known activities hurts unknown ones and makes the
 space crowded for off-topic images. A retrieval system meant for ``any activity'' should not use the head alone.
 Search-time blending fixes this without retraining and without a second index, but a fixed weight cannot serve both
-regimes; the adaptive blend is the better default on HAR. \todo{Revise with the BU101 and Stanford-40 outcome.}
+regimes; the adaptive blend is the better default on HAR. With k-reciprocal re-ranking on top, it is the best balanced
+system we tested: better than the head on known activities, better than frozen DINOv2 on unseen ones, and the most robust
+to distractors. The price is a second neighbor search per query, and the choice was made on HAR development data, so it
+is exploratory. \todo{Revise with the BU101 and Stanford-40 outcome.}
 
 \paragraph{Limitations.} Relevance is the dataset's activity label: an image showing two activities, or an ambiguous
 pose, counts as wrong. The official test set has 10 queries per activity, so per-activity results are noisy; protocol B
@@ -579,7 +606,9 @@ CLIP's pretraining data. Fine-tuning is not bit-for-bit reproducible on the GPU.
 (1) The degradation suite was calibrated as planned; the calibration made the training types and the noise stronger than
 the proposed starting values (Table~\ref{tab:suite}). (2) The near-duplicate audit removed 9 more training images. (3)
 RQ5 and protocol F were added on Dec 8, before any external data was scored, with their own confirmatory family. (4) The
-novelty-adaptive blend V6 was added as an exploratory variant. (5) The interim report's color-histogram and ResNet-50
+novelty-adaptive blend V6 was added as an exploratory variant. (5) k-reciprocal re-ranking of frozen DINOv2 and of V6
+was added on Dec 9, before any external data was scored, as an exploratory variant; its parameters were set on HAR
+validation data. (6) The interim report's color-histogram and ResNet-50
 baselines are not rerun; their pilot numbers are in the interim report. \todo{List anything changed after the scoring
 run; it must be labeled post hoc.}
 
@@ -588,13 +617,14 @@ run; it must be labeled post hoc.}
 Frozen DINOv2 features retrieve the right activity in about two-thirds of the top five results. A small head trained on
 those features roughly doubles mAP on the activities it was trained for and makes retrieval robust to degraded queries,
 but a linear probe does just as well on clean queries, and the head discards what frozen features know about other
-activities. Blending the two at search time keeps most of both. \todo{Final sentence on RQ5 after the scoring run.}
+activities. Blending the two at search time keeps most of both, and re-ranking the blend's results recovers the rest. \todo{Final sentence on RQ5 after the scoring run.}
 
 \paragraph{Reproducibility.} The code, the frozen configurations, the per-query AP files of every run and the results
 record are in the project repository. Its README reproduces every table with one command each, from the dataset archive
 and the committed manifest; a fresh clone regenerated the features, heads, folds and all development and rehearsal tables
 identically. \todo{Add the repository link or say where the code is submitted.}
 
+\clearpage % flush the remaining figures and tables before the references
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
 

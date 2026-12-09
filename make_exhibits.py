@@ -91,13 +91,15 @@ class Tables:
             w.writerows(rows)
         align = align or "l" + "r" * (len(header) - 1)
         # ACM sigconf is two-column (one column holds ~55 characters at \small): a table up to 60 characters wide stays
-        # in one column, up to 85 is scaled down to the column width, and wider tables span both columns (table*)
+        # in one column, up to 85 is scaled down to the column width, and wider tables span both columns (table*); a
+        # table* wider than ~140 characters is scaled down to the text width
         widths = [max(len(str(r[i])) for r in [header] + [r for r in rows if r != "---"]) for i in range(len(header))]
         width = sum(widths) + 2 * len(header)
         env = "table*" if width > 85 else "table"
-        scale = env == "table" and width > 60
+        scale = (env == "table" and width > 60) or width > 140
+        box = r"\columnwidth" if env == "table" else r"\textwidth"
         lines = [rf"\begin{{{env}}}[tbp]", r"\centering", r"\small", rf"\caption{{{tex(caption)}}}", rf"\label{{tab:{key}}}"]
-        lines += [r"\resizebox{\columnwidth}{!}{%"] if scale else []
+        lines += [rf"\resizebox{{{box}}}{{!}}{{%"] if scale else []
         lines += [rf"\begin{{tabular}}{{{align}}}", r"\toprule", " & ".join(tex(h) for h in header) + r" \\", r"\midrule"]
         for r in rows:
             lines.append(r"\midrule" if r == "---" else " & ".join(tex(c) for c in r) + r" \\")

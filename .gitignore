@@ -31,3 +31,7 @@ report/*.pdf
 report/*.synctex.gz
 report/*.fls
 report/*.fdb_latexmk
+
+# deep-research output (not part of the project deliverables)
+reports/
+research_notes/
