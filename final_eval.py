@@ -27,6 +27,7 @@ Usage
 import argparse
 import csv
 import datetime
+import gc as gcmod
 import hashlib
 import io
 import json
@@ -82,7 +83,7 @@ def metrics(scores, ql, gl, exclude_self=False, mask=None):
     valid = np.arange(s.shape[1])[None, :] < (s.shape[1] - n_drop)[:, None]
     hits &= valid
     R = hits.sum(1)
-    prec = hits.cumsum(1) / np.arange(1, s.shape[1] + 1)
+    prec = hits.cumsum(1, dtype=np.int32) / np.arange(1, s.shape[1] + 1)  # int32 counts: exact, half the memory
     ap = (hits * prec).sum(1) / R
     mapr = np.array([(hits[i, :R[i]] * prec[i, :R[i]]).sum() / R[i] for i in range(len(R))])
     return {"AP": ap, "P@5": hits[:, :5].mean(1), "P@10": hits[:, :10].mean(1), "MAP@R": mapr}
@@ -215,6 +216,7 @@ def rerank_scorer(rep_fn):
         x = np.concatenate([Q["dino"], G["dino"]])
         rep, nq = rep_fn(x), len(Q["dino"])
         return osr.rerank_scores(osr.rerank_state(rep), rep, np.arange(nq), np.arange(nq, len(x)))
+    f.cache = cache  # evaluate() clears it after the scorer is done (memory only; results unchanged)
     return f
 
 
@@ -287,6 +289,8 @@ def evaluate(methods, Q, G, ql, gl, exclude_self=False, mask=None, chunk=None):
                     S[np.arange(S.shape[0]), np.arange(s, s + S.shape[0])] = -np.inf
                     parts.append(metrics(S, ql[idx], gl))
                 per_seed.append({m: np.concatenate([p[m] for p in parts]) for m in parts[0]})
+            getattr(sc, "cache", {}).clear()  # free a re-ranking neighbour structure as soon as its scorer is done
+            gcmod.collect()
         out[name] = {m: np.mean([p[m] for p in per_seed], 0) for m in per_seed[0]}
         seed_maps[name] = [float(p["AP"].mean()) for p in per_seed]
     return out, seed_maps
@@ -587,6 +591,9 @@ def main():
 
     # ---------------------------------------------------------------- protocol F (external many-class, open set)
     if "F" not in args.skip:
+        # free protocol E's distractor arrays before the large external pools (the first final attempt ran out of RAM)
+        dist = GE = None  # noqa: F841
+        gcmod.collect()
         if args.final:
             mapping = {(r["dataset"], r["class"]): r["group"] for r in csv.DictReader((EXT_DIR / "class_mapping_final.csv").open(newline=""))}
             review = list(csv.DictReader((EXT_DIR / "near_dup_external" / "review.csv").open(newline="")))
