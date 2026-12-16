@@ -1,0 +1,12 @@
+Test,Comparison,Δ (pp),95% CI,p (Holm),Significant / outcome
+H1 (A),SupCon-256 vs. frozen,+33.61,"[+30.59, +36.64]",< 0.001,yes
+H2 (A),SupCon-256 vs. CE-256,+5.01,"[+3.50, +6.52]",< 0.001,yes
+H3 (A),SupCon-256 vs. Linear probe,-1.43,"[-2.95, +0.17]",0.121,no
+H1 (B),SupCon-256 vs. frozen,+35.30,"[+34.17, +36.45]",< 0.001,yes
+H2 (B),SupCon-256 vs. CE-256,+4.96,"[+4.28, +5.64]",< 0.001,yes
+H3 (B),SupCon-256 vs. Linear probe,-2.45,"[-3.09, -1.81]",< 0.001,yes
+-,-,-
+H4 (A),SupCon-128 / SupCon-512 mAP ratio,1.004,"[0.996, 1.013]",,passes
+H8 (A),V2 blend vs. SupCon-256 head (non-inferiority),-7.89,"[-9.21, -6.64]",,fails
+exploratory,Fine-tuned vs. SupCon-256 head,+7.56,"[+5.56, +9.61]",< 0.001,
+exploratory,V6 + re-ranking vs. SupCon-256 head,+2.98,"[+1.84, +4.26]",< 0.001,

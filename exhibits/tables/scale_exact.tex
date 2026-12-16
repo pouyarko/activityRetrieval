@@ -1,0 +1,20 @@
+\begin{table}[tbp]
+\centering
+\small
+\caption{Scale (protocol E): exact search over the official gallery plus COCO no-person distractors}
+\label{tab:scale_exact}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Method & mAP, +10k & P@10, +10k & mAP, +50k & P@10, +50k \\
+\midrule
+Frozen DINOv2 & 38.12 & 58.60 & 33.89 & 56.93 \\
+SupCon-256 & 57.86 & 74.89 & 46.67 & 66.73 \\
+V2 blend $\alpha$ = 0.5 & 60.96 & 74.58 & 54.19 & 72.38 \\
+V6 adaptive blend & 63.97 & 78.84 & 55.43 & 75.73 \\
+Frozen DINOv2 + re-ranking & 50.02 & 62.47 & 48.21 & 61.47 \\
+V6 + re-ranking & 73.40 & 80.58 & 69.62 & 78.62 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\footnotesize All values in \%. The no-distractor numbers are in the main results table (protocol A).
+\end{table}

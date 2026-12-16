@@ -1,0 +1,24 @@
+Method,Novel classes,Overlapping classes,All classes
+BU101,"n = 22,378",n = 468,"n = 23,801"
+V0 frozen DINOv2,59.76,67.82,61.32
+CLIP ViT-B/16,48.59,42.10,50.12
+V1 SupCon-256 head,23.90,68.40,26.53
+V2 blend α = 0.5,55.24,77.34,57.23
+V3 blend α*,59.36,73.39,61.06
+V4 rank fusion,47.19,73.67,49.33
+V5 hidden layer,53.59,78.29,55.61
+V6 adaptive blend,46.37,75.81,48.67
+V0 frozen + re-ranking,71.84,84.03,73.08
+V6 + re-ranking,60.74,82.18,62.49
+-,-,-
+Stanford-40,"n = 7,766","n = 1,534","n = 9,530"
+V0 frozen DINOv2,63.19,32.61,57.75
+CLIP ViT-B/16,45.20,22.00,41.24
+V1 SupCon-256 head,22.22,43.65,26.00
+V2 blend α = 0.5,57.27,44.16,54.99
+V3 blend α*,62.93,37.83,58.48
+V4 rank fusion,48.40,43.35,47.55
+V5 hidden layer,55.20,42.52,52.83
+V6 adaptive blend,47.56,46.39,47.38
+V0 frozen + re-ranking,73.17,42.33,67.68
+V6 + re-ranking,62.92,52.97,61.24

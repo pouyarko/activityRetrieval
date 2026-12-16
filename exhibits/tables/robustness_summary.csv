@@ -1,0 +1,14 @@
+Method,Clean,Training types,Held-out types
+Frozen DINOv2,42.48,36.37,35.99
+CLIP ViT-B/16,38.49,22.94,24.82
+Linear probe,77.51,66.80,65.05
+LDA,69.64,59.14,57.76
+CE-256,71.08,58.34,57.36
+SupCon-256,76.08,64.05,63.35
+SupCon-256 + blur views,75.73,66.88,65.52
+Robust-256,75.66,69.14,67.59
+Fine-tuned SupCon-256,83.65,71.69,69.58
+V2 blend α = 0.5,68.20,58.56,57.70
+V6 adaptive blend,75.03,63.44,62.71
+Frozen DINOv2 + re-ranking,53.23,45.15,43.71
+V6 + re-ranking,79.06,67.01,66.10

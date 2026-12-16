@@ -1,0 +1,21 @@
+\begin{table}[tbp]
+\centering
+\small
+\caption{Open-set retrieval (protocol F) with the CE-256 head: mAP (\%) by class group}
+\label{tab:open_set_ce}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Method & Novel classes & Overlapping classes & All classes \\
+\midrule
+Stand-in (HAR validation) & n = 368 & n = 761 & n = 1,129 \\
+V1 SupCon-256 head (CE) & 64.69 & 74.95 & 71.61 \\
+V2 blend $\alpha$ = 0.5 (CE) & 57.51 & 68.43 & 64.87 \\
+V3 blend $\alpha$* (CE) & 43.33 & 54.64 & 50.95 \\
+V4 rank fusion (CE) & 56.04 & 66.76 & 63.27 \\
+V5 hidden layer (CE) & 53.00 & 61.60 & 58.79 \\
+V6 adaptive blend (CE) & 63.40 & 73.67 & 70.33 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\footnotesize Overlap with the 15 HAR activities was mapped before scoring (by an AI assistant, see the text); ambiguous classes count only in 'all'. Nothing was tuned on external data.
+\end{table}

@@ -1,0 +1,16 @@
+Method,Novel classes,Overlapping classes,All classes
+BU101,"n = 22,378",n = 468,"n = 23,801"
+V1 SupCon-256 head (CE),25.94,67.95,28.24
+V2 blend α = 0.5 (CE),55.09,76.79,57.04
+V3 blend α* (CE),59.33,73.27,61.02
+V4 rank fusion (CE),48.46,73.83,50.46
+V5 hidden layer (CE),54.51,77.27,56.49
+V6 adaptive blend (CE),51.28,74.33,53.14
+-,-,-
+Stanford-40,"n = 7,766","n = 1,534","n = 9,530"
+V1 SupCon-256 head (CE),22.75,37.31,25.07
+V2 blend α = 0.5 (CE),57.19,41.44,54.32
+V3 blend α* (CE),62.86,36.85,58.22
+V4 rank fusion (CE),49.28,39.96,47.53
+V5 hidden layer (CE),56.07,38.95,52.72
+V6 adaptive blend (CE),51.84,41.68,49.92

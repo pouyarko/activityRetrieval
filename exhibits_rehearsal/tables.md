@@ -8,7 +8,7 @@
 | HAR | reserved validation | 15 | 1,129 | model selection |
 | HAR | pilot query / gallery | 15 | 150 / 990 | development |
 | HAR | removed by W1 audit |  | 119 | near-duplicates of official images |
-| HAR | official query / gallery | 15 | 150 / 1,000 | scored once (Dec 19) |
+| HAR | official query / gallery | 15 | 150 / 1,000 | scored once (final run) |
 | BU101 | all images (leave-one-out) | 101 | 23,801 | 3 copies of HAR images dropped; classes: mapping pending |
 | Stanford-40 | all images (leave-one-out) | 40 | 9,530 | 2 copies of HAR images dropped; classes: mapping pending |
 
@@ -122,6 +122,14 @@ Heads and α* are trained or chosen on the 10 seen activities of each fold only.
 | V6 adaptive blend | 67.11 | 77.66 | 74.22 |
 | V0 frozen + re-ranking | 42.12 | 54.70 | 50.60 |
 | V6 + re-ranking | 72.76 | 80.06 | 77.68 |
+
+Overlap with the 15 HAR activities was mapped before scoring (by an AI assistant, see the text); ambiguous classes count only in 'all'. Nothing was tuned on external data. Blends on the CE-256 head are in open_set_ce.csv.
+
+## Open-set retrieval (protocol F) with the CE-256 head: mAP (%) by class group
+
+| Method | Novel classes | Overlapping classes | All classes |
+|---|---|---|---|
+| Stand-in (HAR validation) | n = 368 | n = 761 | n = 1,129 |
 | V1 SupCon-256 head (CE) | 64.69 | 74.95 | 71.61 |
 | V2 blend α = 0.5 (CE) | 57.51 | 68.43 | 64.87 |
 | V3 blend α* (CE) | 43.33 | 54.64 | 50.95 |
@@ -129,7 +137,7 @@ Heads and α* are trained or chosen on the 10 seen activities of each fold only.
 | V5 hidden layer (CE) | 53.00 | 61.60 | 58.79 |
 | V6 adaptive blend (CE) | 63.40 | 73.67 | 70.33 |
 
-Overlap with the 15 HAR activities was mapped by two people before scoring; ambiguous classes count only in 'all'. Nothing was tuned on external data.
+Overlap with the 15 HAR activities was mapped before scoring (by an AI assistant, see the text); ambiguous classes count only in 'all'. Nothing was tuned on external data.
 
 ## Family B tests (Holm within each dataset; BU101 confirmatory, Stanford-40 replication) and H8
 

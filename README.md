@@ -10,7 +10,7 @@ No text is needed at search time. It is built from:
 - a **small projection head** (MLP 384 → 512 → d) trained on 15 activities with supervised contrastive (SupCon) or
   cross-entropy loss, optionally with degraded training views, or with the last two encoder blocks fine-tuned,
 - **search-time blending** of the head's and the frozen encoder's similarities, so that activities outside the 15
-  training classes can still be found. The blend fits in one FAISS index.
+  training classes can still be found (the blend fits in one FAISS index), and k-reciprocal **re-ranking**.
 
 We evaluate it on six protocols: the official test split, leave-one-out, 18 query degradations, held-out activities,
 galleries of up to 51,000 images, and two external datasets with 101 and 40 activity classes.
@@ -25,45 +25,54 @@ model returns five clapping photos.*
 | | |
 |---|---|
 | Development experiments (W1-W12, W18-W20) | Done, on the pilot split |
-| Report exhibits (W14), README and fresh-clone check (W16) | Done |
-| Final report draft (W17) | `report/main.tex`, compiles; pilot numbers until the scoring run |
-| Presentation (W15) | Drafted |
-| **Scoring run** on the official test set, BU101 and Stanford-40 | **Pending.** External class mapping done (by an AI assistant at the author's request, not two independent people; see `results_ext/class_mapping_final.csv`); scored once with `final_eval.py --final` |
+| **Scoring run** on the official test set, BU101 and Stanford-40 | **Done** (Dec 16, commit `834f84a`, `results_final/`). A first attempt ran out of memory before writing results; the rerun reproduced its protocol A-E log exactly (`results_final_attempt1_crashed/`) |
+| Report exhibits (W14) | `exhibits/` (final), `exhibits_rehearsal/` (rehearsal) |
+| Final report (W17) | `report/main.tex` in final mode, compiles to `report/main.pdf` (14 pages) |
+| Presentation (W15) | Drafted with pilot numbers |
 
-> **Evaluation discipline.** The official query and gallery sets and the external datasets are scored **once**, by
-> `final_eval.py --final`. Until then every number in this repository comes from the pilot split, which is carved out of
-> the training partition, or from a rehearsal that uses the pilot split as a stand-in. `--final` refuses to run on a
-> dirty git tree, without the external class mapping and leakage review, or a second time, and it records the commit and
-> inputs in `results/runs.jsonl`.
+External class mapping: made by an AI assistant at the first author's request, not by two independent people as planned
+(see `results_ext/class_mapping_final.csv` and the report).
 
-## Results so far (development pilot split)
+> **Evaluation discipline.** The official query and gallery sets and the external datasets were scored **once**, by
+> `final_eval.py --final`, which refuses to run on a dirty git tree, without the external class mapping and leakage
+> review, or a second time, and records the commit and inputs in `results_final/run_record.json` and
+> `results/runs.jsonl`. Every other number comes from the pilot split, which is carved out of the training partition.
 
-150 queries against 990 gallery images, all from the training partition. Values are mAP (%) on clean queries; trained
-methods are averaged over 3 seeds. These are **not** the official results.
+## Results (official test set and external datasets)
 
-| Method | mAP | P@5 |
-|---|---:|---:|
-| Frozen DINOv2 | 42.7 | 66.5 |
-| CLIP ViT-B/16 | 39.4 | 74.0 |
-| Linear probe on DINOv2 | 77.8 | 79.9 |
-| Cross-entropy head (256-d) | 73.2 | 82.6 |
-| SupCon head (256-d) | 76.9 | 82.8 |
-| Degradation-aware SupCon head (256-d) | 77.5 | 84.0 |
-| Partial fine-tuning + SupCon head | **83.7** | **87.5** |
-| Adaptive blend V6 (head + frozen) | 75.5 | 81.2 |
+mAP (%). Trained methods are averaged over 3 seeds. A: 150 official queries vs. 1,000 gallery images; D: activities the
+head never saw (3 folds, pooled); E: gallery plus 50,000 COCO non-person distractors; F: every image of BU101 (101
+classes) or Stanford-40 (40 classes) queries the rest of its dataset.
 
-- **Training helps, the objective less so.** The SupCon head beats frozen DINOv2 by 34.2 points and the cross-entropy
-  head by 3.7, but not a linear probe (−0.9, not significant). A 128-d embedding keeps all of the 512-d quality.
-- **Degraded queries.** Training with degraded views adds 5.5 points on the training degradation types and 4.1 on
-  three held-out types, with no loss on clean queries.
-- **Unseen activities.** Heads trained on 10 activities fall below frozen DINOv2 on the 5 they never saw (43.0 vs.
-  64.9 mAP, pooled over 3 folds). Blending recovers this; the adaptive blend keeps most of the gain on seen activities.
-- **Scale.** With 50,000 non-person distractors, the adaptive blend keeps 55.1 mAP (frozen 32.5, head 47.0). FAISS
-  IVF and HNSW keep Recall@10 ≥ 0.97 at about 0.2 ms per query on one CPU thread.
+| Method | A | D unseen | E +50k | F BU101 | F Stanford-40 |
+|---|---:|---:|---:|---:|---:|
+| Frozen DINOv2 | 42.5 | 63.4 | 33.9 | 61.3 | 57.8 |
+| CLIP ViT-B/16 | 38.5 | 59.1 | | 50.1 | 41.2 |
+| Linear probe on DINOv2 | 77.5 | 46.0 | | | |
+| Cross-entropy head (256-d) | 71.1 | 45.4 | | 28.2 | 25.1 |
+| SupCon head (256-d) | 76.1 | 43.9 | 46.7 | 26.5 | 26.0 |
+| Partial fine-tuning + SupCon head | **83.7** | | | | |
+| Blend α = 0.5 (V2) | 68.2 | 60.8 | 54.2 | 57.2 | 55.0 |
+| Adaptive blend (V6) | 75.0 | 58.4 | 55.4 | 48.7 | 47.4 |
+| Frozen DINOv2 + re-ranking (exploratory) | 53.2 | **76.3** | 48.2 | **73.1** | **67.7** |
+| V6 + re-ranking (exploratory) | 79.1 | 67.3 | **69.6** | 62.5 | 61.2 |
 
-All tables and figures: [exhibits_rehearsal/tables.md](exhibits_rehearsal/tables.md) and
-[exhibits_rehearsal/figures/](exhibits_rehearsal/figures/). The plan, hypotheses and pass conditions are in
-[docs/PRD v2.1 (CS533).pdf](docs/PRD%20v2.1%20(CS533).pdf).
+- **Training helps on the 15 activities, the objective less so.** The SupCon head beats frozen DINOv2 by 33.6 points
+  (H1) and the cross-entropy head by 5.0 (H2), but not a linear probe (−1.4, not significant; H3 fails). A 128-d
+  embedding keeps all of the 512-d quality (H4).
+- **Degraded queries.** Training with degraded views adds 5.1 points on the training degradation types (H5a) and 4.2 on
+  three held-out types; on clean queries it is 0.4 points lower, which misses the non-inferiority margin (H5b fails).
+- **Activities outside the training set.** The head collapses on activities it never saw: below frozen DINOv2 on
+  held-out HAR activities, and at 26–28% mAP on BU101 and Stanford-40 (frozen: 58–61%). Blending recovers most of the
+  loss on novel classes (H6 holds, +31 and +35 points over the head) but does not beat frozen DINOv2 overall (H7 fails).
+- **Re-ranking** (k-reciprocal, no training, exploratory) is the strongest addition: on frozen DINOv2 it is the best
+  system outside the training activities, and on the adaptive blend it is the best on the 15 known activities and with
+  50,000 distractors.
+- **Scale.** FAISS IVF and HNSW keep Recall@10 ≥ 0.98 at about 0.06 ms per query on one CPU thread at +50k.
+
+All tables and figures: [exhibits/tables.md](exhibits/tables.md) and [exhibits/figures/](exhibits/figures/). The plan,
+hypotheses and pass conditions are in [docs/PRD v2.1 (CS533).pdf](docs/PRD%20v2.1%20(CS533).pdf); development (pilot)
+results are in [exhibits_rehearsal/tables.md](exhibits_rehearsal/tables.md).
 
 ## Repository layout
 

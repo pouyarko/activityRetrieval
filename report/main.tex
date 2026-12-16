@@ -3,7 +3,7 @@
 %% Build: pdflatex main && bibtex main && pdflatex main && pdflatex main   (or upload report/ and the exhibits folder to Overleaf)
 %%
 %% Draft vs. final
-%%   \finalfalse  tables and figures come from ../exhibits_rehearsal (pilot split; figures stamped REHEARSAL), numbers in
+%%   \finalfalse  (draft) tables and figures come from ../exhibits_rehearsal (pilot split; figures stamped REHEARSAL), numbers in
 %%                the text are pilot numbers in orange (\prov), and the open-set section is a placeholder.
 %%   \finaltrue   after `python final_eval.py --final` and `python make_exhibits.py`: exhibits come from ../exhibits.
 %%                Then re-check every \prov number against exhibits/tables.md, rewrite the sentences whose outcome
@@ -11,7 +11,7 @@
 \documentclass[sigconf,nonacm]{acmart}
 
 \newif\iffinal
-\finalfalse
+\finaltrue
 
 \iffinal
   \newcommand{\exdir}{../exhibits}
@@ -68,17 +68,17 @@ Query-by-example image retrieval lets a user search a photo collection with a ph
 in which a result is relevant if it shows the same human activity as the query. One activity looks very different across
 people, viewpoints and scenes, while different activities, such as calling and texting, can look alike. On a 15-activity
 dataset, we train small projection heads on frozen DINOv2 features and compare them, under a matched budget and a
-pre-registered statistical protocol, with frozen features, CLIP and classifier-based projections. A supervised contrastive
-(SupCon) head raises mAP from \prov{42.7\%} to \prov{76.9\%}, beats a cross-entropy head by \prov{3.7} points, and matches,
-but does not beat, a linear probe. Training with degraded views raises degraded-query mAP by \prov{5.5} points without
-hurting clean queries, also for degradation types not seen in training. Partial fine-tuning of the encoder reaches
-\prov{83.7\%}. The trained heads fail on activities they never saw: on held-out activities they fall below frozen DINOv2
-(\prov{43.0\%} vs.\ \prov{64.9\%}). Blending the head's similarity with frozen DINOv2's at search time recovers this, and a
-novelty-adaptive blend keeps most of the head's gain on known activities. Adding k-reciprocal re-ranking to this blend
-(exploratory) improves both regimes: it slightly beats the head on known activities (\prov{78.3\%} vs.\
-\prov{76.9\%}), beats frozen DINOv2 on held-out ones, and keeps \prov{69.7\%} with 50,000 distractors. We test this open-set blending on BU101 and
-Stanford-40, with 101 and 40 activity classes. \todo{Add the BU101 and Stanford-40 outcome (H6, H7) after the scoring run;
-replace every orange number with the official-test value.}
+pre-registered statistical protocol, with frozen features, CLIP and classifier-based projections. On the official test
+set, a supervised contrastive (SupCon) head raises mAP from 42.5\% to 76.1\% and beats a cross-entropy head by 5.0 points,
+but does not beat a linear probe. Training with degraded views raises degraded-query mAP by 5.1 points, also for
+degradation types not seen in training. Partial fine-tuning of the encoder reaches 83.7\%. The trained heads fail on
+activities they never saw: on held-out activities they fall below frozen DINOv2 (43.9\% vs.\ 63.4\%), and on two external
+datasets with 101 and 40 activity classes (BU101, Stanford-40) the head reaches only 26--27\% mAP against 58--61\% for
+frozen DINOv2. Blending the head with frozen DINOv2 at search time recovers most of this loss on novel classes (+31 and
++35 points over the head), but does not beat frozen DINOv2 overall (H7 fails on both datasets). An exploratory addition,
+k-reciprocal re-ranking, gives the best results: on frozen DINOv2 it reaches 73.1\% on BU101 and 67.7\% on Stanford-40,
+and on top of the adaptive blend it beats the head on the 15 known activities (79.1\%) and keeps 69.6\% with 50,000
+distractors.
 \end{abstract}
 
 \begin{CCSXML}
@@ -100,12 +100,6 @@ models, robustness, open-set retrieval, DINOv2}
 
 \maketitle
 
-\iffinal\else
-\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{Draft.} Numbers in
-\textcolor{orange}{orange} and every table and figure come from the development pilot split (150 queries, 990 gallery
-images), not the official test sets, which are scored once by \texttt{final\_eval.py --final}. Figures are stamped
-REHEARSAL. The open-set results (protocol F) are not available before that run.}}
-\fi
 
 %% ===========================================================================================================
 \section{Introduction}
@@ -139,8 +133,8 @@ scored.
 official test, leave-one-out, degraded queries, unseen activities, a gallery of up to 51,000 images, and two external
 many-class datasets. (ii) A matched-budget comparison of SupCon and cross-entropy heads against frozen DINOv2, CLIP and
 three classifier-based projections, with confirmatory tests fixed before scoring. (iii) Evidence that a head trained on
-15 activities collapses activities it never saw, and a search-time blend that needs no retraining and fits in one FAISS
-index. (iv) Reproducible code: one command per table, a fresh-clone check, and a CPU demo.
+15 activities collapses activities it never saw, on held-out HAR activities and on 134 external classes, and an
+evaluation of search-time remedies: score blending, which fits in one FAISS index, and k-reciprocal re-ranking. (iv) Reproducible code: one command per table, a fresh-clone check, and a CPU demo.
 
 %% ===========================================================================================================
 \section{Related Work}
@@ -178,8 +172,7 @@ the query and its results~\cite{zhong2017rerank}; we apply it, unchanged, on top
 calling, clapping, cycling, dancing, drinking, eating, fighting, hugging, laughing, listening to music, running, sitting,
 sleeping, texting and using a laptop. The archive holds 11,443 training images, 1,000 official gallery images and 150
 official queries (10 per activity). A result is relevant if its activity label matches the query's. It is the only data
-any model is trained or tuned on. \todo{Confirm the dataset's origin (likely a re-split of the DPhi ``Human Action
-Recognition'' data, ODbL) and cite it with its license.}
+any model is trained or tuned on. We use version 1 of the Kaggle release under the terms stated there.
 
 \paragraph{Exact-copy audit.} All 12,593 images decoded. Hashing the oriented RGB pixels found 10 training images that also
 occur in the official test partitions and 100 redundant training copies; we removed all 110. One official gallery image is
@@ -210,8 +203,9 @@ The full table is in the repository (results\_ext/class\_mapping\_final.csv).
 
 \paragraph{Distractors.} For the scale test we add up to 50,000 MS-COCO 2017 training images~\cite{lin2014coco} with no
 person annotation, drawn with a fixed seed (the 10,000 set is the first 10,000). A photo without a person cannot show a
-human activity, so every distractor is non-relevant. They are easy negatives: this tests scale, not hard confusions.
-\todo{Report the contamination check: how many of the 200 sampled distractors (contamination\_sheet\_*.png) show a person.}
+human activity, so every distractor is non-relevant. A by-eye check of 200 random distractors found no person (two
+thumbnails with person-like shapes were a fire hydrant and a mop), so contamination is below 1.5\% with 95\% confidence.
+They are easy negatives: this tests scale, not hard confusions.
 
 \input{\exdir/tables/data}
 
@@ -326,14 +320,15 @@ V6 & Novelty-adaptive blend: $\alpha$ per query from its familiarity \\
 \paragraph{Choosing $\alpha$ without test data.} $\alpha = 0.5$ was fixed in advance. $\alpha^*$ comes from the HAR
 unseen-activity folds (protocol D): in each fold, the head trained on the 10 seen activities is blended with frozen DINOv2
 and $\alpha \in \{0, 0.1, \ldots, 1\}$ is scored on the reserved validation images of the 5 unseen activities. The best
-mean over folds and seeds gave $\alpha^* = \prov{0.2}$ for both heads.
+mean over folds and seeds gave $\alpha^* = 0.2$ for both heads.
 
 \paragraph{Novelty-adaptive blend (V6).} A query's familiarity is its cosine similarity, in head space, to the nearest
 centroid of the head's training classes. V6 uses $\alpha_{\text{hi}}$ for familiar queries and $\alpha_{\text{lo}}$ for
 the others; the threshold is a percentile of the head's own fit images' familiarity, so it transfers to any head. Only the
 query side is re-weighted, so one index still suffices. The three parameters were tuned on the fold heads with the
 reserved validation images of all 15 activities as a mixed gallery: $\alpha_{\text{hi}} = 0.8$, $\alpha_{\text{lo}} = 0.4$
-and the 10th percentile. On the pilot split, familiarity separates seen from unseen queries with an AUROC of \prov{0.81}.
+and a threshold at the 0.1st percentile, so a query gets $\alpha_{\text{lo}}$ only if it is less familiar than 99.9\%
+of the head's fit images. On the development folds, familiarity separates seen from unseen queries with an AUROC of 0.81.
 
 \paragraph{k-reciprocal re-ranking (exploratory).} Added after the interim report, re-ranking~\cite{zhong2017rerank}
 replaces each score by a mix of the original distance and the Jaccard distance between k-reciprocal neighbor sets,
@@ -410,37 +405,38 @@ least 1 point. Non-inferiority tests (H5b: the robust head on clean queries; H8:
 \paragraph{Evaluation discipline.} All choices used HAR's reserved validation images. Before the scoring run, only frozen
 DINOv2 was run on the external datasets, to check loading and metrics. The official test sets and the external datasets
 were scored once, by one command that refuses a dirty code tree, an incomplete class mapping or a second run, and records
-the commit and inputs.
+the commit and inputs. Its first attempt ran out of memory in the last, diagnostic step of protocol F and wrote no
+results; after a memory-only fix, the second attempt reproduced the first attempt's protocol A--E log line for line
+(both logs are in the repository).
 
 %% ===========================================================================================================
 \section{Results}
 
 \subsection{Trained heads and objectives (RQ1)}
 Table~\ref{tab:main_results} gives all methods on protocols A and B, and Table~\ref{tab:family_A_tests} the tests.
-Frozen DINOv2 reaches \prov{42.7\%} mAP; CLIP is lower (\prov{39.4\%}) despite a higher P@5. The SupCon-256 head raises
-mAP to \prov{76.9\%}, a gain of \prov{34.2} points (H1 holds). It beats the CE head by \prov{3.7} points (H2 holds), and
-the gap is consistent across embedding sizes and on protocol B. It does not beat the linear probe (\prov{$-0.9$} points,
-$p = \prov{0.32}$; H3 does not hold), and on protocol B the probe is slightly but significantly better
-(\prov{$+1.1$} points). Because every test activity was seen in training, the task is close to classification, and a
-linear classifier on DINOv2 features is as good a retrieval embedding as a trained metric head. The gain of training is
-real, but on the 15 known activities it does not need a contrastive objective. PCA whitening, the one unsupervised
-projection, lowers mAP to \prov{30.8\%}.
+Frozen DINOv2 reaches 42.5\% mAP; CLIP is lower (38.5\%) despite a higher P@5. The SupCon-256 head raises mAP to 76.1\%,
+a gain of 33.6 points (95\% CI 30.6--36.6; H1 holds). It beats the CE head by 5.0 points (H2 holds), and the gap is
+consistent across embedding sizes and on protocol B. It does not beat the linear probe ($-1.4$ points, Holm $p = 0.12$;
+H3 does not hold), and on protocol B the probe is significantly better ($+2.5$ points). Because every test activity was
+seen in training, the task is close to classification, and a linear classifier on DINOv2 features is at least as good a
+retrieval embedding as a trained metric head. The gain of training is real, but on the 15 known activities it does not
+need a contrastive objective. PCA whitening, the one unsupervised projection, lowers mAP to 31.6\%.
 
-Re-ranking (exploratory) raises frozen DINOv2 by \prov{10.7} points to \prov{53.4\%}. On V6 it gives \prov{78.3\%}, which
-is \prov{1.3} points above the SupCon head (95\% CI \prov{0.5--2.3}), so with re-ranking the open-set blend no longer
-costs anything on the known activities.
+Partial fine-tuning of the last two encoder blocks is the best model, at 83.7\% ($+7.6$ points over the SupCon head,
+95\% CI 5.6--9.6, exploratory). Per activity, the gains are largest where frozen features were weakest: sitting rises
+from 19\% AP to 52\% with the head and 83\% with fine-tuning, calling from 22\% to 50\% and 70\%, clapping from 22\% to
+79\% and 86\%.
 
-Partial fine-tuning of the last two encoder blocks is the best model, at \prov{83.7\%} (\prov{$+6.8$} points over the
-SupCon head, exploratory). Per activity, the gains are largest where frozen features were weakest: sitting rises from
-\prov{17\%} AP to \prov{42\%} with the head and \prov{57\%} with fine-tuning, calling from \prov{27\%} to \prov{58\%} and
-\prov{87\%}, clapping from \prov{25\%} to \prov{76\%}. Sitting remains the hardest activity for every method.
+Re-ranking (exploratory) raises frozen DINOv2 by 10.7 points to 53.2\%. On the adaptive blend V6 it gives 79.1\%, 3.0
+points above the SupCon head (95\% CI 1.8--4.3), so with re-ranking the open-set blend costs nothing on the known
+activities.
 
 \input{\exdir/tables/main_results}
 \input{\exdir/tables/family_A_tests}
 
 \subsection{Embedding size (RQ3)}
 Figure~\ref{fig:embedding_size} shows mAP against $d$. Within each objective, size barely matters: SupCon-128 keeps
-\prov{100.6\%} of SupCon-512's mAP (95\% CI \prov{99.7--101.5\%}), so H4 passes. A 128-dimensional embedding is enough for
+100.4\% of SupCon-512's mAP (95\% CI 99.6--101.3\%), so H4 passes. A 128-dimensional embedding is enough for
 15 activities, and halves the index memory of the 256-dimensional one.
 
 \begin{figure}[tbp]
@@ -453,14 +449,16 @@ Figure~\ref{fig:embedding_size} shows mAP against $d$. Within each objective, si
 
 \subsection{Degraded queries (RQ2)}
 Figure~\ref{fig:robustness} and Tables~\ref{tab:robustness_summary} and~\ref{tab:robustness_tests} give the results.
-Every degradation lowers every method. The trained heads lose more mAP in absolute terms than frozen DINOv2 (averaged over
-the training types, \prov{12.5} points for SupCon-256 against \prov{7.1}), about the same fraction, and stay far above it. CLIP is the most fragile (\prov{22.8\%} average over the training types). Training with degraded views raises
-the average over the three training types from \prov{64.5\%} to \prov{70.0\%} (\prov{$+5.5$} points, H5a holds) and is
-non-inferior on clean queries (\prov{$+0.5$} points, 90\% lower bound above $-1$; H5b holds). The gain carries over to the
-three held-out types (\prov{$+4.1$} points, exploratory), so the head learned robustness to degradation in general, not
-only to the types it saw. On the pilot's blur condition from the interim report, mAP rises from \prov{31.4\%} (frozen) to
-\prov{55.2\%} (SupCon) and \prov{66.8\%} (robust head). Re-ranked V6 reaches \prov{67.3\%} over the training types, above
-the SupCon head but below the robust head, which remains the choice for degraded queries.
+Every degradation lowers every method. The trained heads lose more mAP in absolute terms than frozen DINOv2 (averaged
+over the training types, 12.0 points for SupCon-256 against 6.1), about the same fraction, and stay far above it. CLIP
+is the most fragile (22.9\% average over the training types). Training with degraded views raises the average over the
+three training types from 64.1\% to 69.1\% ($+5.1$ points, 95\% CI 3.8--6.4; H5a holds). On clean queries the robust
+head is 0.4 points below the SupCon head; the 90\% lower bound of the difference ($-1.37$) misses the $-1$ point margin,
+so non-inferiority (H5b) is not shown, although the difference itself is not significant. The gain carries over to the
+three held-out types ($+4.2$ points, exploratory), so the head learned robustness to degradation in general, not only to
+the types it saw. On the pilot's blur condition from the interim report, mAP rises from 33.0\% (frozen) to 57.0\%
+(SupCon) and 67.6\% (robust head). The fine-tuned model is the most robust overall (71.7\% over the training types).
+Re-ranked V6 reaches 67.0\%, above the SupCon head but below the robust head.
 
 \begin{figure*}[tbp]
   \centering
@@ -476,22 +474,21 @@ the SupCon head but below the robust head, which remains the choice for degraded
 \subsection{Unseen activities (RQ4)}
 Figure~\ref{fig:unseen_activities} and Table~\ref{tab:unseen_activities} give protocol D. On their seen activities the
 fold heads behave as before, far above frozen DINOv2. On the 5 activities each head never saw, they fall \emph{below}
-frozen DINOv2: pooled over the three folds, the SupCon head reaches \prov{43.0\%} against \prov{64.9\%}. CE, the linear
-probe, LDA and the robust head collapse in the same way (\prov{45--51\%}). Training on 15 activities did not teach a
+frozen DINOv2: pooled over the three folds, the SupCon head reaches 43.9\% against 63.4\% ($-19.5$ points). CE, the
+linear probe, LDA and the robust head collapse in the same way (45--52\%). Training on 15 activities did not teach a
 general notion of activity; it specialized the space to the activities it saw and discarded information that frozen
 DINOv2 uses to separate the others. (Absolute numbers on the unseen subsets are higher than on the seen ones because each
 unseen gallery holds only 5 activities.)
 
-Blending recovers the loss. The $\alpha^*$ blend (\prov{65.7\%}) matches frozen DINOv2 on unseen activities, but because
-$\alpha^* = \prov{0.2}$ weights the head lightly, it gives up most of the head's gain on seen activities. The adaptive
-blend V6 trades the other way: \prov{59.3\%} on unseen activities, and within \prov{1.3--2.9} points of the head on seen
-ones.
+Blending recovers the loss. The $\alpha^*$ blend (64.1\%) slightly beats frozen DINOv2 on unseen activities ($+0.6$),
+but because $\alpha^* = 0.2$ weights the head lightly, it gives up most of the head's gain on seen activities. The
+adaptive blend V6 trades the other way: 58.4\% on unseen activities, and within 1.2--2.9 points of the head on seen ones.
 
-Re-ranking removes most of this trade-off (exploratory). Re-ranked V6 reaches \prov{67.4\%} on unseen activities, above
-frozen DINOv2 (\prov{+2.5} points, 90\% lower bound \prov{0.9}), and \prov{0.9--1.8} points \emph{above} the fold head on
-seen ones. The best system for activities never seen in training is re-ranked frozen DINOv2 (\prov{77.9\%}), which ignores
-the head entirely; this suggests that what frozen features know about activities is better exploited through the
-neighborhood structure of the collection than through a head trained on 15 classes.
+Re-ranking removes most of this trade-off (exploratory). Re-ranked V6 reaches 67.3\% on unseen activities, above frozen
+DINOv2 ($+3.9$ points, 95\% CI 1.9--5.9), and 0.9--2.2 points \emph{above} the fold head on seen ones. The best system
+for activities never seen in training is re-ranked frozen DINOv2 (76.3\%, $+12.9$ points), which ignores the head
+entirely: what frozen features know about activities is better exploited through the neighborhood structure of the
+collection than through a head trained on 15 classes.
 
 \begin{figure*}[tbp]
   \centering
@@ -512,12 +509,34 @@ neighborhood structure of the collection than through a head trained on 15 class
 \end{figure*}
 
 \subsection{Activities outside the training set (RQ5)}
-\iffinal
-Table~\ref{tab:open_set} gives V0--V6 on BU101 and Stanford-40 by class group, Table~\ref{tab:open_set_tests} the family
-B tests, Figure~\ref{fig:alpha_curve} the full $\alpha$ curve (diagnostic only; nothing was chosen on external data) and
-Figure~\ref{fig:per_class_scatter} the per-class comparison of frozen DINOv2 and the head.
-\todo{Write this section from the scoring run: H6 and H7 on BU101 with intervals; whether Stanford-40 replicates;
-novel vs.\ overlapping classes for V0, V1, V2 and V6; which of the four outcomes in the PRD the results match.}
+Table~\ref{tab:open_set} gives all variants on BU101 and Stanford-40 by class group, Table~\ref{tab:open_set_tests} the
+family B tests, Figure~\ref{fig:alpha_curve} the full $\alpha$ curve (diagnostic only; nothing was chosen on external
+data) and Figure~\ref{fig:per_class_scatter} the per-class comparison of frozen DINOv2 and the head.
+
+\paragraph{The head collapses outside HAR.} On BU101 the SupCon head reaches 26.5\% mAP against 61.3\% for frozen DINOv2,
+and on Stanford-40 26.0\% against 57.8\%. On novel classes it is worse than frozen DINOv2 on every one of the 94 BU101 and
+33 Stanford-40 classes (Figure~\ref{fig:per_class_scatter}). It helps only where an external class is one of its 15
+activities: on all 6 overlapping Stanford-40 classes and on 1 of the 2 overlapping BU101 classes.
+
+\paragraph{Confirmatory tests.} Blending at the fixed $\alpha = 0.5$ (V2) recovers most of the loss on novel classes:
+$+31.3$ points over the head on BU101 (95\% CI 31.2--31.5; H6 holds) and $+35.0$ on Stanford-40. But it does not beat
+frozen DINOv2 overall: $-4.1$ points on BU101 (H7 fails) and $-2.8$ on Stanford-40, where the result replicates. Of the
+outcomes we described before scoring, the first holds: the head beats or matches frozen DINOv2 on overlapping classes and
+loses on novel ones, so it specializes. But the blend is not the recommended default the second outcome describes: it
+beats both models on overlapping classes, yet frozen DINOv2 stays ahead on novel and on all classes. The $\alpha$ curve shows why: on novel classes mAP falls monotonically as the
+head's weight grows, so any fixed $\alpha > 0$ costs mAP on them; on overlapping classes the curve peaks between
+$\alpha = 0.5$ and $0.8$. The validation-chosen $\alpha^* = 0.2$ (V3) stays within 0.3 points of frozen DINOv2 on BU101
+and is 0.7 above it on Stanford-40.
+
+\paragraph{The adaptive blend fails to detect novelty.} V6 is worse than V2 on both datasets (48.7\% and 47.4\%). A
+post-hoc check explains it: with the threshold at the 0.1st percentile of the fit images' familiarity, V6 treats 74--78\%
+of external images as familiar (98\% of HAR test images), so most novel queries get the head-heavy $\alpha = 0.8$. The
+head maps almost any photo of a person close to one of its 15 class centroids, so distance to the centroids is a poor
+novelty signal outside HAR.
+
+\paragraph{Re-ranking (exploratory).} Re-ranked frozen DINOv2 is the best system on both datasets: 73.1\% on BU101
+($+11.8$ points over frozen DINOv2) and 67.7\% on Stanford-40 ($+9.9$). Re-ranking also rescues V6 (62.5\% and 61.2\%, 1.2
+and 3.5 points above frozen DINOv2), and on Stanford-40's overlapping classes re-ranked V6 is the best variant (53.0\%).
 
 \input{\exdir/tables/open_set}
 \input{\exdir/tables/open_set_tests}
@@ -525,9 +544,9 @@ novel vs.\ overlapping classes for V0, V1, V2 and V6; which of the four outcomes
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\columnwidth]{\exdir/figures/alpha_curve.pdf}
-  \caption{Protocol F (BU101): mAP against the blend weight $\alpha$, from frozen DINOv2 ($\alpha = 0$) to the head
-  ($\alpha = 1$), on novel, overlapping and all classes. The fixed $\alpha = 0.5$ and the validation-chosen $\alpha^*$
-  are marked.}
+  \caption{Protocol F: mAP against the blend weight $\alpha$, from frozen DINOv2 ($\alpha = 0$) to the SupCon-256 head
+  ($\alpha = 1$, seed 0), on novel, overlapping and all classes. The fixed $\alpha = 0.5$ and the validation-chosen
+  $\alpha^*$ are marked. Diagnostic only: nothing was chosen on external data.}
   \label{fig:alpha_curve}
 \end{figure}
 
@@ -538,27 +557,19 @@ novel vs.\ overlapping classes for V0, V1, V2 and V6; which of the four outcomes
   Points above the diagonal are classes where the head helps.}
   \label{fig:per_class_scatter}
 \end{figure}
-\else
-\todo{Protocol F results (BU101, Stanford-40) come only from the scoring run. In final mode this section inputs
-tables open\_set and open\_set\_tests and figures alpha\_curve and per\_class\_scatter; the rehearsal versions use a HAR
-stand-in and are not results, so they are not shown here.}
-On HAR, the cost of blending on the 15 known activities is clear: the fixed $\alpha = 0.5$ blend loses \prov{8.0} points
-to the head on protocol A, so H8 (non-inferiority) does not hold, while V6 loses only \prov{1.5} points and re-ranked
-V6 gains \prov{1.3}.
-\fi
 
 \subsection{Scale and insertion}
 Table~\ref{tab:scale_exact} gives exact search with distractors and Table~\ref{tab:scale_index} the FAISS indexes. Adding
-50,000 non-person images lowers frozen DINOv2 from \prov{42.7\%} to \prov{32.5\%} and the SupCon head from
-\prov{76.9\%} to \prov{47.0\%}. The head loses more, likely because its space is tuned to 15 activities and has no
-region for images that show none of them, so distractors land near the class clusters. The blends degrade least; V6 keeps \prov{55.1\%} at 50,000 distractors, and re-ranked V6 \prov{69.7\%} (exploratory):
+50,000 non-person images lowers frozen DINOv2 from 42.5\% to 33.9\% and the SupCon head from 76.1\% to
+46.7\%. The head loses more, likely because its space is tuned to 15 activities and has no
+region for images that show none of them, so distractors land near the class clusters. The blends degrade least; V6 keeps 55.4\% at 50,000 distractors, and re-ranked V6 69.6\% (exploratory):
 distractors rarely enter the k-reciprocal neighborhoods of activity images, so re-ranking pushes them down.
 Approximate search costs almost nothing in quality: at 50,000 distractors, IVF ($\mathrm{nprobe} = 16$) and HNSW
-($\mathrm{efSearch} = 64$) keep Recall@10 at \prov{0.97--1.00} and cut single-query latency from \prov{5--6}~ms to about
-\prov{0.2}~ms on one CPU thread. The 256-dimensional head index is a third smaller than the 384-dimensional frozen one.
+($\mathrm{efSearch} = 64$) keep Recall@10 at 0.98--1.00 and cut single-query latency from 2--3~ms to about
+0.06~ms on one CPU thread. The 256-dimensional head index is a third smaller than the 384-dimensional frozen one.
 
 For dynamic insertion (Figure~\ref{fig:insertion}), an IVF index trained on half of the 50,990-image pool and filled in
-five steps stays as accurate as an index rebuilt from scratch at every size (Recall@10 \prov{0.985} vs.\ \prov{0.983}
+five steps stays as accurate as an index rebuilt from scratch at every size (Recall@10 0.985 vs.\ 0.983
 after the last step). For a fixed encoder, the IVF structure learned on half the data does not need retraining at this
 scale. These insertion measurements come from the development benchmark on pilot queries.
 
@@ -576,8 +587,12 @@ scale. These insertion measurements come from the development benchmark on pilot
 \subsection{Qualitative examples}
 Figure~\ref{fig:qualitative} shows top-5 results of frozen DINOv2 and V6 for queries chosen by fixed rules from the
 per-query AP files: the largest gain on a clean query, a typical (90th-percentile) gain on a heavily blurred query, a
-typical gain on a novel-activity query, and the query where V6 does worst. \todo{Describe the four panels of the final
-figure, in particular the failure case (in the rehearsal, a sitting query whose top 5 is wrong for both methods).}
+typical gain on a novel-activity query, and the query where V6 does worst. For a clapping query, frozen DINOv2 returns
+children playing outdoors (sitting, hugging, laughing; AP 11.3\%) while V6 returns five clapping images (AP 89.1\%):
+frozen features match the scene, the head matches the hands. A heavily blurred texting query goes from 2 to 4 correct
+results. The novel-activity panel (Stanford-40, fixing a car) is a success for both, since at the 90th percentile V6
+gains almost nothing on novel queries (92.6\% vs.\ 92.8\%). The failure is an eating query in which a woman holds a
+child close: both methods return hugging, which is what the pose shows.
 
 
 %% ===========================================================================================================
@@ -592,17 +607,26 @@ fine-tuning.
 \paragraph{What training costs.} The same specialization that helps known activities hurts unknown ones and makes the
 space crowded for off-topic images. A retrieval system meant for ``any activity'' should not use the head alone.
 Search-time blending fixes this without retraining and without a second index, but a fixed weight cannot serve both
-regimes; the adaptive blend is the better default on HAR. With k-reciprocal re-ranking on top, it is the best balanced
-system we tested: better than the head on known activities, better than frozen DINOv2 on unseen ones, and the most robust
-to distractors. The price is a second neighbor search per query, and the choice was made on HAR development data, so it
-is exploratory. \todo{Revise with the BU101 and Stanford-40 outcome.}
+regimes, and on external datasets no blend beats frozen DINOv2 overall (H7 fails). The adaptive blend is a good
+default only where queries come from the training activities; its novelty test does not transfer to other collections.
+
+\paragraph{What re-ranking buys.} The strongest result is exploratory: k-reciprocal re-ranking, which needs no training,
+gains 10--13 points on frozen DINOv2 on held-out HAR activities, BU101 and Stanford-40, and turns the adaptive blend into
+the best system on the 15 known activities and with distractors. For a collection of known activities, re-ranked V6 is
+the best choice; for ``any activity'', re-ranked frozen DINOv2 is. Its settings were chosen on HAR development data
+before scoring, but it was added after the interim report, and it costs a second neighbor search per query.
+
+\paragraph{Toward any activity.} Fifteen training classes are too few to teach a general notion of activity: every
+trained projection we tested, contrastive or not, specializes. Making the trained part generalize likely needs many
+more activity classes, or a stronger general encoder; with 15 classes, the general encoder plus re-ranking is the safer
+system.
 
 \paragraph{Limitations.} Relevance is the dataset's activity label: an image showing two activities, or an ambiguous
 pose, counts as wrong. The official test set has 10 queries per activity, so per-activity results are noisy; protocol B
 and the bootstrap intervals address this only partly. The external class mapping is a judgement, made by one
 mapper (an AI assistant) rather than two independent people, so there is no agreement measure. COCO distractors are easy negatives. We cannot rule out overlap between the test images and DINOv2's or
 CLIP's pretraining data. Fine-tuning is not bit-for-bit reproducible on the GPU. All results use one encoder
-(ViT-S/14).
+(ViT-S/14). BU101 has only 2 overlapping classes, so its overlapping-class numbers rest on few classes.
 
 %% ===========================================================================================================
 \section{Changes Since the Interim Report}
@@ -613,20 +637,25 @@ novelty-adaptive blend V6 was added as an exploratory variant. (5) k-reciprocal 
 was added on Dec 9, before any external data was scored, as an exploratory variant; its parameters were set on HAR
 validation data. (6) The external class mapping was made by an AI assistant at the first author's request, not by two
 independent team members as planned; borderline classes are marked ambiguous (Section 3). (7) The interim report's color-histogram and ResNet-50
-baselines are not rerun; their pilot numbers are in the interim report. \todo{List anything changed after the scoring
-run; it must be labeled post hoc.}
+baselines are not rerun; their pilot numbers are in the interim report. (8) The first scoring attempt
+ran out of memory; the fix freed memory only, and the rerun reproduced every protocol A--E number. Post hoc, after the
+scoring run: the V6 familiarity check in the RQ5 results, and moving two labels in the $\alpha$-curve and per-class
+figures so they do not cover data.
 
 %% ===========================================================================================================
 \section{Conclusion}
 Frozen DINOv2 features retrieve the right activity in about two-thirds of the top five results. A small head trained on
 those features roughly doubles mAP on the activities it was trained for and makes retrieval robust to degraded queries,
 but a linear probe does just as well on clean queries, and the head discards what frozen features know about other
-activities. Blending the two at search time keeps most of both, and re-ranking the blend's results recovers the rest. \todo{Final sentence on RQ5 after the scoring run.}
+activities, collapsing on held-out HAR activities and on 134 external activity classes. Blending the two at search time
+protects against this collapse but does not beat frozen DINOv2 on many-class collections. k-reciprocal re-ranking does:
+on frozen features it is the best system for activities outside the training set, and on the adaptive blend the best
+for the known ones.
 
 \paragraph{Reproducibility.} The code, the frozen configurations, the per-query AP files of every run and the results
 record are in the project repository. Its README reproduces every table with one command each, from the dataset archive
 and the committed manifest; a fresh clone regenerated the features, heads, folds and all development and rehearsal tables
-identically. \todo{Add the repository link or say where the code is submitted.}
+identically. The repository is at \url{https://github.com/pouyarko/activityRetrieval}.
 
 \clearpage % flush the remaining figures and tables before the references
 \bibliographystyle{ACM-Reference-Format}

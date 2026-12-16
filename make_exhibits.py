@@ -182,7 +182,7 @@ def ex_data(T, S, args):
             ["HAR", "pilot query / gallery", "15", f"{roles['pilot_query']:,} / {roles['pilot_gallery']:,}", "development"],
             ["HAR", "removed by W1 audit", "", f"{n_train - kept:,}", "near-duplicates of official images"],
             ["HAR", "official query / gallery", "15", f"{off.get('official_query', 0):,} / {off.get('official_gallery', 0):,}",
-             "scored once (Dec 19)"], "---"]
+             "scored once (final run)"], "---"]
     review = read_csv(ROOT / "results_ext" / "near_dup_external" / "review.csv")
     F = S["protocols"].get("F", {})
     for ds, label in (("bu101", "BU101"), ("stanford40", "Stanford-40")):
@@ -370,22 +370,29 @@ DS_NAME = {"bu101": "BU101", "stanford40": "Stanford-40", "standin_har_val": "St
 def ex_openset(T, S, args):
     F = S["protocols"]["F"]
     order = ["V0_frozen", "clip_vitb16", "V1_head", "V2_blend05", "V3_blendstar", "V4_rrf", "V5_hidden", "V6_adaptive",
-             "V0_frozen_rerank", "V6_adaptive_rerank", "V1_head_ce", "V2_blend05_ce", "V3_blendstar_ce", "V4_rrf_ce", "V5_hidden_ce", "V6_adaptive_ce"]
-    rows = []
+             "V0_frozen_rerank", "V6_adaptive_rerank"]
+    order_ce = ["V1_head_ce", "V2_blend05_ce", "V3_blendstar_ce", "V4_rrf_ce", "V5_hidden_ce", "V6_adaptive_ce"]
     groups = ("novel", "overlapping", "all")
-    for ds in F:
-        e = F[ds]
-        g_avail = [g for g in groups if g in e["groups"]]
-        if rows:
-            rows.append("---")
-        rows.append([f"{DS_NAME.get(ds, ds)}", *[f"n = {e['groups'][g]['n']:,}" if g in e["groups"] else "" for g in groups]])
-        for m in order:
-            if m in e["groups"]["all"]["mAP"]:
-                rows.append([name(m), *[pct(e["groups"][g]["mAP"][m]) if g in g_avail else "" for g in groups]])
+
+    def table(methods):
+        rows = []
+        for ds in F:
+            e = F[ds]
+            g_avail = [g for g in groups if g in e["groups"]]
+            if rows:
+                rows.append("---")
+            rows.append([f"{DS_NAME.get(ds, ds)}", *[f"n = {e['groups'][g]['n']:,}" if g in e["groups"] else "" for g in groups]])
+            for m in methods:
+                if m in e["groups"]["all"]["mAP"]:
+                    rows.append([name(m), *[pct(e["groups"][g]["mAP"][m]) if g in g_avail else "" for g in groups]])
+        return rows
+    note = ("Overlap with the 15 HAR activities was mapped before scoring (by an AI assistant, see the text); ambiguous "
+            "classes count only in 'all'. Nothing was tuned on external data.")
     T.add("open_set", "Open-set retrieval (protocol F): mAP (%) by class group, all images as leave-one-out queries",
-          ["Method", "Novel classes", "Overlapping classes", "All classes"], rows,
-          note="Overlap with the 15 HAR activities was mapped by two people before scoring; ambiguous classes count only "
-               "in 'all'. Nothing was tuned on external data.")
+          ["Method", "Novel classes", "Overlapping classes", "All classes"], table(order),
+          note=note + " Blends on the CE-256 head are in open_set_ce.csv.")
+    T.add("open_set_ce", "Open-set retrieval (protocol F) with the CE-256 head: mAP (%) by class group",
+          ["Method", "Novel classes", "Overlapping classes", "All classes"], table(order_ce), note=note)
     rows = []
     for ds in F:
         fam = F[ds].get("family_B") or F[ds].get("family_B_exploratory", {})
@@ -426,8 +433,8 @@ def fig_alpha(Fg, S, args):
                         lw=2 if g != "all" else 1.2, label=f"{g} classes")
         for av, lab in ((0.5, "α = 0.5 (V2)"), (astar, f"α* = {astar:g} (V3)")):
             ax.axvline(av, color=INK2, lw=0.8, ls=":")
-            ax.annotate(lab, (av, 1), xycoords=("data", "axes fraction"), xytext=(2, -2), textcoords="offset points",
-                        va="top", fontsize=6.5, color=INK2)
+            ax.annotate(lab, (av, 0), xycoords=("data", "axes fraction"), xytext=(2, 3), textcoords="offset points",
+                        va="bottom", fontsize=6.5, color=INK2)  # bottom: the curves sit higher at these alphas
         ax.set_title(DS_NAME.get(ds, ds))
         ax.set_xlabel("α  (0 = frozen DINOv2, 1 = SupCon-256 head)")
         ax.set_xticks(np.linspace(0, 1, 6))
@@ -464,7 +471,7 @@ def fig_perclass(Fg, S, args):
         ax.set_title(DS_NAME.get(ds, ds))
         ax.set_xlabel("Frozen DINOv2 AP per class (%)")
         ax.set_ylabel("SupCon-256 head AP per class (%)")
-        ax.legend(loc="lower right", fontsize=6.5, handletextpad=0.2)
+        ax.legend(loc="upper left", fontsize=6.5, handletextpad=0.2)  # above the diagonal is nearly empty
     fig.tight_layout()
     Fg.save(fig, "per_class_scatter")
 

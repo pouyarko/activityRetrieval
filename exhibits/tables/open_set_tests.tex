@@ -1,0 +1,26 @@
+\begin{table*}[tbp]
+\centering
+\small
+\caption{Family B tests (Holm within each dataset; BU101 confirmatory, Stanford-40 replication) and H8}
+\label{tab:open_set_tests}
+\begin{tabular}{llrrrl}
+\toprule
+Test & Comparison & $\Delta$ (pp) & 95\% CI & p & Outcome \\
+\midrule
+H6 (BU101, confirmatory) & V2 vs. V1 head, novel classes & +31.34 & [+31.15, +31.54] & $<$ 0.001 & passes \\
+H7 (BU101, confirmatory) & V2 vs. V0 frozen, all classes & -4.09 & [-4.17, -4.01] & $<$ 0.001 & fails \\
+exploratory (BU101) & V6 vs. V1 head, novel classes & +22.47 & [+22.31, +22.64] & $<$ 0.001 &  \\
+exploratory (BU101) & V6 vs. V0 frozen, all classes & -12.65 & [-12.80, -12.50] & $<$ 0.001 &  \\
+exploratory (BU101) & V6 + re-ranking vs. V1 head, novel classes & +36.84 & [+36.62, +37.06] & $<$ 0.001 &  \\
+exploratory (BU101) & V6 + re-ranking vs. V0 frozen, all classes & +1.17 & [+1.02, +1.32] & $<$ 0.001 &  \\
+H6 (Stanford-40, exploratory) & V2 vs. V1 head, novel classes & +35.04 & [+34.73, +35.36] & $<$ 0.001 & passes \\
+H7 (Stanford-40, exploratory) & V2 vs. V0 frozen, all classes & -2.76 & [-2.91, -2.61] & $<$ 0.001 & fails \\
+exploratory (Stanford-40) & V6 vs. V1 head, novel classes & +25.34 & [+25.03, +25.65] & $<$ 0.001 &  \\
+exploratory (Stanford-40) & V6 vs. V0 frozen, all classes & -10.38 & [-10.64, -10.11] & $<$ 0.001 &  \\
+exploratory (Stanford-40) & V6 + re-ranking vs. V1 head, novel classes & +40.69 & [+40.32, +41.08] & $<$ 0.001 &  \\
+exploratory (Stanford-40) & V6 + re-ranking vs. V0 frozen, all classes & +3.49 & [+3.22, +3.75] & $<$ 0.001 &  \\
+H8 (HAR, protocol A) & V2 vs. V1 head, non-inferiority & -7.89 & [-9.21, -6.64] &  & fails \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize H6 and H7 pass if p (Holm) $<$ 0.05 and $\Delta$ $\geq$ 1 pp. H8 passes if the 90\% lower bound of $\Delta$ is $>$ --1 pp.
+\end{table*}
