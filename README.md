@@ -28,7 +28,7 @@ model returns five clapping photos.*
 | Report exhibits (W14), README and fresh-clone check (W16) | Done |
 | Final report draft (W17) | `report/main.tex`, compiles; pilot numbers until the scoring run |
 | Presentation (W15) | Drafted |
-| **Scoring run** on the official test set, BU101 and Stanford-40 | **Pending.** Needs the external class mapping by two team members; scored once with `final_eval.py --final` |
+| **Scoring run** on the official test set, BU101 and Stanford-40 | **Pending.** External class mapping done (by an AI assistant at the author's request, not two independent people; see `results_ext/class_mapping_final.csv`); scored once with `final_eval.py --final` |
 
 > **Evaluation discipline.** The official query and gallery sets and the external datasets are scored **once**, by
 > `final_eval.py --final`. Until then every number in this repository comes from the pilot split, which is carved out of

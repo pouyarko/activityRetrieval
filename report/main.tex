@@ -200,10 +200,13 @@ Table~\ref{tab:data} lists the partitions.
 Stanford-40~\cite{yao2011stanford40} (9,532 images, 40 classes) the replication. Neither is used for training or tuning.
 The same near-duplicate screen against all HAR training-derived images flagged 18 BU101 and 7 Stanford-40 images; we
 dropped the 3 and 2 confirmed copies. BU101 contains Stanford-40 images (1,977 flagged pairs), which does not matter
-because each dataset is scored on its own. Before scoring, two team members independently mapped each external class to
-one of HAR's 15 activities or to ``novel''; classes they disagreed on are ``ambiguous'' and count only in ``all classes''.
-\todo{Report the mapping: number of novel, overlapping and ambiguous classes per dataset, and the agreement rate. Publish
-the mapping table (results\_ext/class\_mapping\_final.csv) in an appendix or the repository.}
+because each dataset is scored on its own. Before scoring, each external class was mapped to one of HAR's 15 activities
+or to ``novel''. The plan was two independent human mappers; instead, at the first author's request, the mapping was
+made by an AI assistant (Claude) in one pass, before any external image was scored with a trained model. Classes the
+mapper judged borderline are ``ambiguous'' and count only in ``all classes''. BU101 has 94 novel, 2 overlapping (biking,
+salsa spin) and 5 ambiguous classes (punch, sumo wrestling, fencing, ice dancing, typing); Stanford-40 has 33 novel, 6
+overlapping (applauding, drinking, phoning, riding a bike, running, texting) and 1 ambiguous class (using a computer).
+The full table is in the repository (results\_ext/class\_mapping\_final.csv).
 
 \paragraph{Distractors.} For the scale test we add up to 50,000 MS-COCO 2017 training images~\cite{lin2014coco} with no
 person annotation, drawn with a fixed seed (the 10,000 set is the first 10,000). A photo without a person cannot show a
@@ -596,8 +599,8 @@ is exploratory. \todo{Revise with the BU101 and Stanford-40 outcome.}
 
 \paragraph{Limitations.} Relevance is the dataset's activity label: an image showing two activities, or an ambiguous
 pose, counts as wrong. The official test set has 10 queries per activity, so per-activity results are noisy; protocol B
-and the bootstrap intervals address this only partly. The external class mapping is a judgement, made by two people
-independently. COCO distractors are easy negatives. We cannot rule out overlap between the test images and DINOv2's or
+and the bootstrap intervals address this only partly. The external class mapping is a judgement, made by one
+mapper (an AI assistant) rather than two independent people, so there is no agreement measure. COCO distractors are easy negatives. We cannot rule out overlap between the test images and DINOv2's or
 CLIP's pretraining data. Fine-tuning is not bit-for-bit reproducible on the GPU. All results use one encoder
 (ViT-S/14).
 
@@ -608,7 +611,8 @@ the proposed starting values (Table~\ref{tab:suite}). (2) The near-duplicate aud
 RQ5 and protocol F were added on Dec 8, before any external data was scored, with their own confirmatory family. (4) The
 novelty-adaptive blend V6 was added as an exploratory variant. (5) k-reciprocal re-ranking of frozen DINOv2 and of V6
 was added on Dec 9, before any external data was scored, as an exploratory variant; its parameters were set on HAR
-validation data. (6) The interim report's color-histogram and ResNet-50
+validation data. (6) The external class mapping was made by an AI assistant at the first author's request, not by two
+independent team members as planned; borderline classes are marked ambiguous (Section 3). (7) The interim report's color-histogram and ResNet-50
 baselines are not rerun; their pilot numbers are in the interim report. \todo{List anything changed after the scoring
 run; it must be labeled post hoc.}
 
