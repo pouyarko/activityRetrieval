@@ -1,0 +1,43 @@
+﻿FINAL run, commit 834f84ac88f72822bae0e38f2886aca8cc079e3b, 2026-12-16T22:11:29, device cuda
+uv.exe : C:\Users\pouya\OneDrive\Desktop\bil\sem 2\irs\project\dinov2-source\dinov2\layers\swiglu_ffn.py:51: 
+UserWarning: xFormers is not available (SwiGLU)
+At line:7 char:1
++ & $uv run python final_eval.py --final *> final_stdout.txt
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\pouya\...ilable (SwiGLU):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  warnings.warn("xFormers is not available (SwiGLU)")
+C:\Users\pouya\OneDrive\Desktop\bil\sem 2\irs\project\dinov2-source\dinov2\layers\attention.py:33: UserWarning: 
+xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+C:\Users\pouya\OneDrive\Desktop\bil\sem 2\irs\project\dinov2-source\dinov2\layers\block.py:40: UserWarning: xFormers 
+is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+fine-tuned models: ['finetune_256_seed0.pt', 'finetune_256_seed1.pt', 'finetune_256_seed2.pt']
+query-gallery exact matches masked in the sensitivity check: 1
+  pca_white n=64: val 0.2987
+  pca_white n=128: val 0.2363
+  pca_white n=256: val 0.1949
+  pca_white n=384: val 0.0873
+  lda: val 0.6878
+  linear_probe C=0.01: val 0.7652
+  linear_probe C=0.1: val 0.7436
+  linear_probe C=1.0: val 0.7087
+[A] frozen 42.48 | clip_vitb16 38.49 | pca_white 31.60 | lda 69.64 | linear_probe 77.51 | ce_128 71.43 | ce_256 71.08 | ce_512 71.63 | supcon_128 76.24 | supcon_256 76.08 | supcon_512 75.93 | supcon_blur_256 75.73 | robust_256 75.66 | finetune_256 83.65 | V2_blend05 68.20 | V3_blendstar 53.12 | V4_rrf 65.56 | V5_hidden 63.91 | V6_adaptive 75.03 | V2_blend05_ce 65.21 | V3_blendstar_ce 51.97 | V4_rrf_ce 63.66 | V5_hidden_ce 60.83 | V6_adaptive_ce 70.12 | frozen_rerank 53.23 | V6_adaptive_rerank 79.06
+[A] tests: {"H1_supcon256_vs_frozen": {"delta_pp": 33.61, "p_holm": 0.00029997000299970003}, "H2_supcon256_vs_ce256": {"delta_pp": 5.01, "p_holm": 0.00029997000299970003}, "H3_supcon256_vs_linear_probe": {"delta_pp": -1.43, "p_holm": 0.12058794120587941}}
+[B] frozen 41.57 | clip_vitb16 36.55 | pca_white 30.49 | lda 70.43 | linear_probe 79.32 | ce_128 71.93 | ce_256 71.92 | ce_512 71.72 | supcon_128 76.80 | supcon_256 76.87 | supcon_512 76.84 | supcon_blur_256 76.85 | robust_256 77.01 | finetune_256 84.31 | V2_blend05 68.50 | V3_blendstar 52.79 | V4_rrf 65.66 | V5_hidden 63.57 | V6_adaptive 75.59 | V2_blend05_ce 65.62 | V3_blendstar_ce 51.65 | V4_rrf_ce 63.88 | V5_hidden_ce 60.05 | V6_adaptive_ce 70.75 | frozen_rerank 51.65 | V6_adaptive_rerank 78.79
+[C] train-type avg: frozen 36.37 | clip_vitb16 22.94 | linear_probe 66.80 | lda 59.14 | ce_256 58.34 | supcon_256 64.05 | supcon_blur_256 66.88 | robust_256 69.14 | V2_blend05 58.56 | V6_adaptive 63.44 | finetune_256 71.69 | frozen_rerank 45.15 | V6_adaptive_rerank 67.01
+[C] held-out avg:   frozen 35.99 | clip_vitb16 24.82 | linear_probe 65.05 | lda 57.76 | ce_256 57.36 | supcon_256 63.35 | supcon_blur_256 65.52 | robust_256 67.59 | V2_blend05 57.70 | V6_adaptive 62.71 | finetune_256 69.58 | frozen_rerank 43.71 | V6_adaptive_rerank 66.10
+[D] fold 0 unseen: frozen 66.73 | clip_vitb16 65.22 | pca_white 60.30 | lda 53.54 | linear_probe 48.59 | ce_256 48.18 | V2_blend05_ce 65.44 | V3_blendstar_ce 67.45 | V4_rrf_ce 63.26 | V5_hidden_ce 67.28 | V6_adaptive_ce 62.61 | supcon_256 45.20 | V2_blend05 64.08 | V3_blendstar 67.37 | V4_rrf 61.73 | V5_hidden 67.73 | V6_adaptive 59.47 | V6_adaptive_rerank 68.83 | robust_256 48.37 | frozen_rerank 81.46
+[D] fold 1 unseen: frozen 56.49 | clip_vitb16 48.52 | pca_white 51.27 | lda 42.15 | linear_probe 35.17 | ce_256 35.59 | V2_blend05_ce 53.23 | V3_blendstar_ce 56.73 | V4_rrf_ce 50.98 | V5_hidden_ce 57.15 | V6_adaptive_ce 49.40 | supcon_256 31.03 | V2_blend05 50.22 | V3_blendstar 56.25 | V4_rrf 48.81 | V5_hidden 54.70 | V6_adaptive 52.38 | V6_adaptive_rerank 63.70 | robust_256 35.32 | frozen_rerank 70.56
+[D] fold 2 unseen: frozen 67.10 | clip_vitb16 63.70 | pca_white 57.00 | lda 59.36 | linear_probe 54.31 | ce_256 52.29 | V2_blend05_ce 66.46 | V3_blendstar_ce 68.03 | V4_rrf_ce 64.89 | V5_hidden_ce 66.93 | V6_adaptive_ce 63.81 | supcon_256 55.61 | V2_blend05 68.05 | V3_blendstar 68.63 | V4_rrf 66.45 | V5_hidden 67.53 | V6_adaptive 63.39 | V6_adaptive_rerank 69.48 | robust_256 55.74 | frozen_rerank 76.91
+[E] +10000: frozen 38.12 | supcon_256 57.86 | V2_blend05 60.96 | V6_adaptive 63.97 | frozen_rerank 50.02 | V6_adaptive_rerank 73.40
+WARNING clustering 11000 points to 420 centroids: please provide at least 16380 training points
+WARNING clustering 11000 points to 420 centroids: please provide at least 16380 training points
+[E] +50000: frozen 33.89 | supcon_256 46.67 | V2_blend05 54.19 | V6_adaptive 55.43 | frozen_rerank 48.21 | V6_adaptive_rerank 69.62
+[F] bu101 all: V0_frozen 61.32 | V1_head 26.53 | V1_head_ce 28.24 | V2_blend05 57.23 | V3_blendstar 61.06 | V4_rrf 49.33 | V5_hidden 55.61 | V6_adaptive 48.67 | V2_blend05_ce 57.04 | V3_blendstar_ce 61.02 | V4_rrf_ce 50.46 | V5_hidden_ce 56.49 | V6_adaptive_ce 53.14 | V0_frozen_rerank 73.08 | V6_adaptive_rerank 62.49 | clip_vitb16 50.12
+[F] bu101 novel: V0_frozen 59.76 | V1_head 23.90 | V1_head_ce 25.94 | V2_blend05 55.24 | V3_blendstar 59.36 | V4_rrf 47.19 | V5_hidden 53.59 | V6_adaptive 46.37 | V2_blend05_ce 55.09 | V3_blendstar_ce 59.33 | V4_rrf_ce 48.46 | V5_hidden_ce 54.51 | V6_adaptive_ce 51.28 | V0_frozen_rerank 71.84 | V6_adaptive_rerank 60.74 | clip_vitb16 48.59
+[F] stanford40 all: V0_frozen 57.75 | V1_head 26.00 | V1_head_ce 25.07 | V2_blend05 54.99 | V3_blendstar 58.48 | V4_rrf 47.55 | V5_hidden 52.83 | V6_adaptive 47.38 | V2_blend05_ce 54.32 | V3_blendstar_ce 58.22 | V4_rrf_ce 47.53 | V5_hidden_ce 52.72 | V6_adaptive_ce 49.92 | V0_frozen_rerank 67.68 | V6_adaptive_rerank 61.24 | clip_vitb16 41.24
+[F] stanford40 novel: V0_frozen 63.19 | V1_head 22.22 | V1_head_ce 22.75 | V2_blend05 57.27 | V3_blendstar 62.93 | V4_rrf 48.40 | V5_hidden 55.20 | V6_adaptive 47.56 | V2_blend05_ce 57.19 | V3_blendstar_ce 62.86 | V4_rrf_ce 49.28 | V5_hidden_ce 56.07 | V6_adaptive_ce 51.84 | V0_frozen_rerank 73.17 | V6_adaptive_rerank 62.92 | clip_vitb16 45.20
+done in 5986s; wrote C:\Users\pouya\OneDrive\Desktop\bil\sem 2\irs\project\results_final
