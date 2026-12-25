@@ -135,7 +135,7 @@ Heads are trained on the 10 seen activities of each fold only. α*, V6 and the r
 | V0 frozen + re-ranking | 73.17 | 42.33 | 67.68 |
 | V6 + re-ranking | 62.92 | 52.97 | 61.24 |
 
-Overlap with the 15 HAR activities was mapped before scoring (by an AI assistant, see the text); ambiguous classes count only in 'all'. Nothing was tuned on external data. Blends on the CE-256 head are in open_set_ce.csv.
+An AI assistant produced the class mapping used for scoring. We checked it by hand. Ambiguous classes count only in 'all'. Nothing was tuned on external data. Blends on the CE-256 head are in open_set_ce.csv.
 
 ## Open-set retrieval (protocol F) with the CE-256 head: mAP (%) by class group
 
@@ -156,7 +156,7 @@ Overlap with the 15 HAR activities was mapped before scoring (by an AI assistant
 | V5 hidden layer (CE) | 56.07 | 38.95 | 52.72 |
 | V6 adaptive blend (CE) | 51.84 | 41.68 | 49.92 |
 
-Overlap with the 15 HAR activities was mapped before scoring (by an AI assistant, see the text); ambiguous classes count only in 'all'. Nothing was tuned on external data.
+An AI assistant produced the class mapping used for scoring. We checked it by hand. Ambiguous classes count only in 'all'. Nothing was tuned on external data.
 
 ## Family B tests (Holm within each dataset; BU101 confirmatory, Stanford-40 replication) and H8
 

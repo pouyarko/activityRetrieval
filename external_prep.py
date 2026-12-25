@@ -6,8 +6,9 @@ fetch-bu101  BU101.zip (Ma et al. 2015; research use) is 42.6 GB of PNGs (deflat
              features are unchanged -- and store it as lossless PNG (~3-4 GB instead of 42.6 GB). Resumable.
              Writes images/<class>/<name>.png and bu101_fetch.csv (original size per image).
 manifest     One CSV per dataset (dataset, class, source, path) in results_ext/.
-templates    Blank class-mapping sheets for two independent mappers (PRD: each external class -> one of HAR's
-             15 activities or "novel"); `merge` combines them (agreement -> that label, else "ambiguous").
+templates    Blank A/B sheets originally intended for two mappers. For scoring, an AI assistant filled
+             both sheets and the authors checked the mapping by hand. The merge marks disagreements
+             as "ambiguous" and keeps matching labels.
 features     Frozen DINOv2 CLS features + 64-bit pHash of every external image (same preprocessing as HAR).
 screen       Near-duplicate screen (pHash Hamming <= 8 or DINOv2 cosine >= 0.95): each external set vs all
              HAR training-derived images (leakage), and BU101 vs Stanford-40 (BU101 includes 2,769 Stanford-40

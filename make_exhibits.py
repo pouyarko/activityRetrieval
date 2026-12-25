@@ -386,8 +386,11 @@ def ex_openset(T, S, args):
                 if m in e["groups"]["all"]["mAP"]:
                     rows.append([name(m), *[pct(e["groups"][g]["mAP"][m]) if g in g_avail else "" for g in groups]])
         return rows
-    note = ("Overlap with the 15 HAR activities was mapped before scoring (by an AI assistant, see the text); ambiguous "
-            "classes count only in 'all'. Nothing was tuned on external data.")
+    note = ("An AI assistant produced the class mapping used for scoring. We checked it by hand. "
+            "Ambiguous classes count only in 'all'. Nothing was tuned on external data.")
+    if "standin_har_val" in F:
+        note = ("Rehearsal only. HAR validation images stand in for the external datasets, "
+                "with five activities treated as novel.")
     T.add("open_set", "Open-set retrieval (protocol F): mAP (%) by class group, all images as leave-one-out queries",
           ["Method", "Novel classes", "Overlapping classes", "All classes"], table(order),
           note=note + " Blends on the CE-256 head are in open_set_ce.csv.")

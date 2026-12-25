@@ -30,8 +30,10 @@ model returns five clapping photos.*
 | Final report (W17) | Handed in separately; it is not in the Git repository |
 | Presentation (W15) | Given in December 2026 |
 
-External class mapping (`results_ext/class_mapping_final.csv`): the version used for scoring was drafted by an AI
-assistant; the authors also mapped the classes themselves, with the same result.
+**External class mapping.** An AI assistant (Claude) produced the mapping of all 141 external classes
+used for scoring. We checked the mapping by hand. Claude filled both sheets A and B, encoding six
+borderline cases as disagreements so the merge marks them ambiguous. The sheets do not represent
+independent annotations. The scoring labels are in `results_ext/class_mapping_final.csv`.
 
 > **Evaluation discipline.** The official query and gallery sets and the external datasets were scored **once**, by
 > `final_eval.py --final`, which refuses to run on a dirty git tree, without the external class mapping and leakage
@@ -231,8 +233,8 @@ earlier runs, kept for the interim report: before the W1 audit, and before the d
 ```sh
 python external_prep.py fetch-bu101 C:/data/bu101
 python external_prep.py manifest  --bu101 C:/data/bu101 --stanford C:/data/stanford40 results_ext
-python external_prep.py templates results_ext        # two blank class-mapping sheets, one per mapper
-python external_prep.py merge     results_ext        # after both mappers: class_mapping_final.csv
+python external_prep.py templates results_ext        # create missing A/B sheets
+python external_prep.py merge     results_ext        # merge the supplied A/B sheets
 python external_prep.py features  results_ext C:/data/external DINO
 python external_prep.py screen    results_ext C:/data/external dataset.zip results_w1 DINO
 python external_prep.py sanity    results_ext C:/data/external
