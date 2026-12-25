@@ -180,7 +180,7 @@ def ex_data(T, S, args):
     rows = [["HAR", "fit (training)", "15", f"{roles['fit']:,}", "head training"],
             ["HAR", "reserved validation", "15", f"{roles['reserved_validation']:,}", "model selection"],
             ["HAR", "pilot query / gallery", "15", f"{roles['pilot_query']:,} / {roles['pilot_gallery']:,}", "development"],
-            ["HAR", "removed by W1 audit", "", f"{n_train - kept:,}", "near-duplicates of official images"],
+            ["HAR", "removed by the audits", "", f"{n_train - kept:,}", "19 copies of official images, 100 redundant training copies"],
             ["HAR", "official query / gallery", "15", f"{off.get('official_query', 0):,} / {off.get('official_gallery', 0):,}",
              "scored once (final run)"], "---"]
     review = read_csv(ROOT / "results_ext" / "near_dup_external" / "review.csv")
@@ -257,14 +257,14 @@ def fig_embedding(Fg, S, args):
     A = S["protocols"]["A"]["methods"]
     dims = [128, 256, 512]
     fig, ax = plt.subplots(figsize=(3.4, 2.4))
-    for fam, col, lab in (("supcon", ORANGE, "SupCon"), ("ce", BLUE, "Cross-entropy")):
+    for fam, col, lab in (("supcon", BLUE, "SupCon"), ("ce", ORANGE, "Cross-entropy")):
         y = [100 * A[f"{fam}_{d}"]["mAP"] for d in dims]
         sd = [100 * (seed_sd(A[f"{fam}_{d}"]) or 0) for d in dims]
         ax.errorbar(dims, y, yerr=sd, color=col, marker="o", capsize=3, label=lab)
         ax.annotate(lab, (dims[-1], y[-1]), xytext=(10, 0), textcoords="offset points", va="center", color=INK, fontsize=7.5)
     v = 100 * A["linear_probe"]["mAP"]
     ax.axhline(v, color=GRAY, ls="--", lw=1.2)
-    ax.annotate(f"Linear probe (384-d) {v:.1f}", (dims[0], v), xytext=(0, 3), textcoords="offset points", fontsize=7, color=INK2)
+    ax.annotate(f"Linear probe (15-d) {v:.1f}", (dims[0], v), xytext=(0, 3), textcoords="offset points", fontsize=7, color=INK2)
     ax.set_xscale("log", base=2)
     ax.set_xticks(dims, [str(d) for d in dims])
     ax.minorticks_off()
@@ -353,7 +353,7 @@ def ex_unseen(T, Fg, S, args):
     rows.append(["pooled", "all 15 (each when unseen)"] + [pct(pu[m]["mAP"], 1) for m in ["frozen"] + show])
     T.add("unseen_activities", "Unseen activities (protocol D): mAP (%) on unseen / seen activities per fold",
           ["Fold", "Unseen activities"] + [name(m) for m in ["frozen"] + show], rows,
-          note="Heads and α* are trained or chosen on the 10 seen activities of each fold only.", align="ll" + "r" * (1 + len(show)))
+          note="Heads are trained on the 10 seen activities of each fold only. α*, V6 and the re-ranking settings were chosen on validation images that include the unseen activities.", align="ll" + "r" * (1 + len(show)))
 
 
 def unseen_fallback(k):

@@ -7,7 +7,7 @@
 | HAR | fit (training) | 15 | 9,055 | head training |
 | HAR | reserved validation | 15 | 1,129 | model selection |
 | HAR | pilot query / gallery | 15 | 150 / 990 | development |
-| HAR | removed by W1 audit |  | 119 | near-duplicates of official images |
+| HAR | removed by the audits |  | 119 | 19 copies of official images, 100 redundant training copies |
 | HAR | official query / gallery | 15 | 150 / 1,000 | scored once (final run) |
 | BU101 | all images (leave-one-out) | 101 | 23,801 | 3 copies of HAR images dropped; classes: 2 overlapping, 94 novel, 5 ambiguous |
 | Stanford-40 | all images (leave-one-out) | 40 | 9,530 | 2 copies of HAR images dropped; classes: 6 overlapping, 33 novel, 1 ambiguous |
@@ -106,7 +106,7 @@ H5b passes if the 90% lower bound of Δ is > −1 pp.
 | fold 2 | cycling, dancing, listening to music, sitting, sleeping | 67.1 / 48.4 | 55.6 / 84.9 | 68.6 / 61.0 | 63.4 / 83.7 | 76.9 / 61.0 | 69.5 / 85.8 |
 | pooled | all 15 (each when unseen) | 63.4 | 43.9 | 64.1 | 58.4 | 76.3 | 67.3 |
 
-Heads and α* are trained or chosen on the 10 seen activities of each fold only.
+Heads are trained on the 10 seen activities of each fold only. α*, V6 and the re-ranking settings were chosen on validation images that include the unseen activities.
 
 ## Open-set retrieval (protocol F): mAP (%) by class group, all images as leave-one-out queries
 

@@ -26,12 +26,12 @@ model returns five clapping photos.*
 |---|---|
 | Development experiments (W1-W12, W18-W20) | Done, on the pilot split |
 | **Scoring run** on the official test set, BU101 and Stanford-40 | **Done** (Dec 16, commit `834f84a`, `results_final/`). A first attempt ran out of memory before writing results; the rerun reproduced its protocol A-E log exactly (`results_final_attempt1_crashed/`) |
-| Report exhibits (W14) | `exhibits/` (final), `exhibits_rehearsal/` (rehearsal) |
-| Final report (W17) | `report/main.tex` in final mode, compiles to `report/main.pdf` (14 pages) |
-| Presentation (W15) | Drafted with pilot numbers |
+| Result tables and figures (W14) | `exhibits/` (final), `exhibits_rehearsal/` (rehearsal) |
+| Final report (W17) | Handed in separately; it is not in the Git repository |
+| Presentation (W15) | Given in December 2026 |
 
-External class mapping: made by an AI assistant at the first author's request, not by two independent people as planned
-(see `results_ext/class_mapping_final.csv` and the report).
+External class mapping (`results_ext/class_mapping_final.csv`): the version used for scoring was drafted by an AI
+assistant; the authors also mapped the classes themselves, with the same result.
 
 > **Evaluation discipline.** The official query and gallery sets and the external datasets were scored **once**, by
 > `final_eval.py --final`, which refuses to run on a dirty git tree, without the external class mapping and leakage
@@ -51,7 +51,7 @@ classes) or Stanford-40 (40 classes) queries the rest of its dataset.
 | Linear probe on DINOv2 | 77.5 | 46.0 | | | |
 | Cross-entropy head (256-d) | 71.1 | 45.4 | | 28.2 | 25.1 |
 | SupCon head (256-d) | 76.1 | 43.9 | 46.7 | 26.5 | 26.0 |
-| Partial fine-tuning + SupCon head | **83.7** | | | | |
+| Partial fine-tuning + SupCon head | **83.6** | | | | |
 | Blend α = 0.5 (V2) | 68.2 | 60.8 | 54.2 | 57.2 | 55.0 |
 | Adaptive blend (V6) | 75.0 | 58.4 | 55.4 | 48.7 | 47.4 |
 | Frozen DINOv2 + re-ranking (exploratory) | 53.2 | **76.3** | 48.2 | **73.1** | **67.7** |
@@ -63,11 +63,14 @@ classes) or Stanford-40 (40 classes) queries the rest of its dataset.
 - **Degraded queries.** Training with degraded views adds 5.1 points on the training degradation types (H5a) and 4.2 on
   three held-out types; on clean queries it is 0.4 points lower, which misses the non-inferiority margin (H5b fails).
 - **Activities outside the training set.** The head collapses on activities it never saw: below frozen DINOv2 on
-  held-out HAR activities, and at 26–28% mAP on BU101 and Stanford-40 (frozen: 58–61%). Blending recovers most of the
-  loss on novel classes (H6 holds, +31 and +35 points over the head) but does not beat frozen DINOv2 overall (H7 fails).
+  held-out HAR activities, and at 26–28% mAP on BU101 and Stanford-40 (frozen: 58–61%). The equal-weight
+  blend recovers most of the loss on novel classes (H6 holds, +31 and +35 points over the head) but does not beat frozen
+  DINOv2 overall (H7 fails).
 - **Re-ranking** (k-reciprocal, no training, exploratory) is the strongest addition: on frozen DINOv2 it is the best
-  system outside the training activities, and on the adaptive blend it is the best on the 15 known activities and with
-  50,000 distractors.
+  system measured outside the training activities, and on the adaptive blend the best with 50,000 distractors. On the 15
+  known activities fine-tuning is best (83.6), and in development the head + re-ranking beat V6 + re-ranking (79.3 vs.
+  78.3). α*, V6 and the re-ranking settings were chosen with validation labels of all 15 activities, so those protocol D
+  rows are not fully blind to the unseen ones.
 - **Scale.** FAISS IVF and HNSW keep Recall@10 ≥ 0.98 at about 0.06 ms per query on one CPU thread at +50k.
 
 All tables and figures: [exhibits/tables.md](exhibits/tables.md) and [exhibits/figures/](exhibits/figures/). The plan,
@@ -79,7 +82,6 @@ results are in [exhibits_rehearsal/tables.md](exhibits_rehearsal/tables.md).
 | Path | Contents |
 |---|---|
 | `*.py` | The pipeline, one script per stage (table below) |
-| `report/` | Final report, ACM sigconf (`main.tex`, `references.bib`) |
 | `docs/` | Project plan (PRD), interim report, pilot and stage-2 notes |
 | `results/` | Pilot audit and split (`manifest.csv`), W1 scan, degradation calibration, `runs.jsonl` |
 | `results_w1/` | Training manifest after the near-duplicate audit; all later stages read it |
@@ -103,12 +105,14 @@ results are in [exhibits_rehearsal/tables.md](exhibits_rehearsal/tables.md).
 | W10/W11 | `index_bench.py` | FAISS scaling (Flat, IVF, HNSW) and dynamic insertion |
 | W18 | `external_prep.py` | BU101 and Stanford-40: manifests, class mapping, leakage screen, sanity check |
 | W13/W20 | `final_eval.py` | The single scoring run, protocols A-F (rehearsal by default, `--final` once) |
-| W14 | `make_exhibits.py` | Every report table and figure from one scoring run |
+| W14 | `make_exhibits.py`, `paper_exhibits.py` | Every result table and figure from one scoring run; the compact set and graphical abstract used in the paper |
 | W12 | `demo.py` | Gradio demo (CPU) |
 
 Per-query metrics for every method and protocol are in `<run>/per_query/*.csv`; the statistics read only those files.
 Not committed (large, licensed or downloadable): the dataset zip, the DINOv2 weights and source, feature caches
-(`*.npz`), model checkpoints (`*.pt`), external images and logs. The steps below regenerate them.
+(`*.npz`), model checkpoints (`*.pt`), external images and logs. The steps below regenerate them. The archive handed in
+on Moodle also leaves out `final_rehearsal/`, `exhibits_rehearsal/` and `results_final/per_query/F.csv` (64 MB, read only
+by `make_exhibits.py`) to keep it small; they are in the Git repository.
 
 ## Setup
 
@@ -152,8 +156,8 @@ With the setup above (the dataset zip and DINOv2 files in place):
 
 ```sh
 uv run python extract_features.py dataset.zip results_w1 features_w1.npz --dino-source ./dinov2-source --dino-checkpoint ./dinov2_vits14_pretrain.pth
-uv run python demo.py build     # gallery features, once (trains the 15-class heads on first use, a few minutes)
-uv run python demo.py run       # http://127.0.0.1:7860, CPU
+uv run python demo.py build     # gallery features, once
+uv run python demo.py run       # http://127.0.0.1:7860, CPU (trains the SupCon-256 head on first use)
 ```
 
 Choose or upload a query, pick a degradation and severity, and switch between frozen DINOv2, the trained head and the
@@ -240,6 +244,7 @@ python external_prep.py sanity    results_ext C:/data/external
 python final_eval.py            # rehearsal: pilot split and HAR validation as stand-ins -> final_rehearsal/
 python final_eval.py --final    # the scoring run, once -> results_final/, logged in results/runs.jsonl
 python make_exhibits.py         # results_final/ -> exhibits/ (or final_rehearsal/ -> exhibits_rehearsal/)
+python paper_exhibits.py        # results_final/ and exhibits/ -> exhibits/paper/ (graphical abstract, compact tables)
 ```
 
 `make_exhibits.py` writes every report table to `exhibits*/tables/` (CSV, booktabs LaTeX, and `tables.md`) and every
@@ -258,16 +263,8 @@ pick the qualitative examples. Rehearsal figures carry a "REHEARSAL" stamp.
 | Insertion | `index_bench.py` (`index_results/insertion.csv`) |
 | Qualitative top-5 panels | protocols A, C and F, re-ranked from the cached features |
 
-### 8. Report
-
-```sh
-cd report && pdflatex main && bibtex main && pdflatex main && pdflatex main
-# or, with Tectonic:  tectonic -X compile main.tex
-```
-
-`report/main.tex` inputs its tables and figures from `exhibits_rehearsal/` while `\finalfalse` is set (draft: pilot
-numbers in orange, open-set section pending) and from `exhibits/` after the scoring run with `\finaltrue`. On
-Overleaf, upload `report/` together with the exhibits folder so the relative paths resolve.
+The paper uses plain names for the variants: fixed blend (V2), tuned blend (V3), rank fusion (V4), hidden layer (V5) and
+adaptive blend (V6).
 
 ## What reproduces exactly
 
@@ -309,4 +306,4 @@ images are small thumbnails in the qualitative figures.
 - **MS-COCO 2017**: distractor images, under the COCO terms of use.
 - **DINOv2** (Oquab et al., 2023) and **CLIP** (Radford et al., 2021): pretrained weights from their authors.
 
-References are in [report/references.bib](report/references.bib).
+Full references are in the report.

@@ -94,16 +94,16 @@ def build(args):
 def run(args):
     import gradio as gr
     import torch
-    from adaptive_dev import load_head
     from extract_features import load_dino
+    from heads_store import get_head
     from run_heads import load
     torch.set_num_threads(4)
     cpu = torch.device("cpu")
     z = np.load(cache_name(args))
     gx, items = z["x"], [json.loads(s) for s in z["items"]]
     model = load_dino(argparse.Namespace(dino_source=ROOT / "dinov2-source", dino_checkpoint=ROOT / "dinov2_vits14_pretrain.pth")).eval()
-    head = load_head(ROOT / "models" / "supcon_256_seed0.pt", cpu)
     d = load(ROOT / "features_w1.npz")
+    head = get_head(d, "supcon_256", 0, cpu, ROOT / "models", ROOT / "heads_results_w6" / "summary_heads.json")  # trains it once if missing
     f_fit = d["fit_views"][:, d["fit_view_names"].index("clean")]
     h_fit = head(f_fit)
     s_h, s_f = osr.sigma(h_fit), osr.sigma(f_fit)

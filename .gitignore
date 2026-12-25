@@ -21,17 +21,14 @@ dinov2-source/
 # demo gallery cache (python demo.py build)
 demo_cache/
 
-# LaTeX build files (report/)
-report/*.aux
-report/*.bbl
-report/*.blg
-report/*.log
-report/*.out
-report/*.pdf
-report/*.synctex.gz
-report/*.fls
-report/*.fdb_latexmk
+# the final report is handed in separately
+report/
+template/
+exhibits/paper/
 
 # deep-research output (not part of the project deliverables)
 reports/
 research_notes/
+
+# files handed in on Moodle
+submission/

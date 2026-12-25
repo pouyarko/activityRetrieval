@@ -2,7 +2,7 @@ Dataset,Partition,Classes,Images,Note
 HAR,fit (training),15,"9,055",head training
 HAR,reserved validation,15,"1,129",model selection
 HAR,pilot query / gallery,15,150 / 990,development
-HAR,removed by W1 audit,,119,near-duplicates of official images
+HAR,removed by the audits,,119,"19 copies of official images, 100 redundant training copies"
 HAR,official query / gallery,15,"150 / 1,000",scored once (final run)
 -,-,-
 BU101,all images (leave-one-out),101,"23,801","3 copies of HAR images dropped; classes: 2 overlapping, 94 novel, 5 ambiguous"
